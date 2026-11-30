@@ -126,18 +126,22 @@ serve(async (req) => {
         const sourceIsZh = CJK_RE.test(sourceTitle) || CJK_RE.test(sourceDescription);
         const langpair = sourceIsZh ? "zh-CN|en" : "en|zh-CN";
 
+        // Only what's untranslated: a title edit must not replace an
+        // existing description translation, or the other way round.
         const [translatedTitle, translatedDescription] = await Promise.all([
-            translateText(sourceTitle, langpair),
-            translateText(sourceDescription, langpair),
+            titleSame ? translateText(sourceTitle, langpair) : null,
+            descSame ? translateText(sourceDescription, langpair) : null,
         ]);
 
-        if (!translatedTitle) {
+        if (titleSame && !translatedTitle) {
             throw new Error("Translation returned empty title");
         }
 
-        const update = sourceIsZh
-            ? { title_en: translatedTitle, description_en: translatedDescription }
-            : { title_zh: translatedTitle, description_zh: translatedDescription };
+        const target = sourceIsZh ? 'en' : 'zh';
+        const update = {
+            ...(titleSame ? { [`title_${target}`]: translatedTitle } : {}),
+            ...(descSame ? { [`description_${target}`]: translatedDescription } : {}),
+        };
 
         const { error: updateError } = await supabase
             .from('listing_masters')
