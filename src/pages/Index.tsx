@@ -6,7 +6,6 @@ import { useListingStore } from "@/stores/listingStore";
 import { useCommunity } from "@/context/CommunityContext";
 import { useConfigStore, browseNodeId } from "@/stores/configStore";
 import { CategoryIconGrid } from "@/components/home/CategoryIconGrid";
-import { DirectoryPreview } from "@/components/home/DirectoryPreview";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { ListingCard } from "@/components/ListingCard";
@@ -137,8 +136,6 @@ const Index = () => {
         <section>
           <CategoryIconGrid />
         </section>
-
-        <DirectoryPreview />
 
         {/* Trending feed — a flat preview, no tab switcher. It used to
             duplicate CategoryIconGrid's own 3 pillars one section down;

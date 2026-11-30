@@ -1,6 +1,14 @@
 import { supabase } from '@/lib/supabase';
 import { ListingMaster, ListingType } from '@/types/domain';
 import { IListingRepository } from '../interfaces';
+import { isWeChatMiniProgramWebview } from '@/lib/wechatShare';
+
+// Legal/finance/medical listings may need extra WeChat 类目, so those marked
+// attributes.hideInMiniProgram are dropped there (never on the website).
+// Done here so every page, search and detail view is covered without
+// changing any of them.
+const isHiddenHere = (row: { attributes?: { hideInMiniProgram?: boolean } | null } | null) =>
+    row?.attributes?.hideInMiniProgram === true && isWeChatMiniProgramWebview();
 
 export class SupabaseListingRepository implements IListingRepository {
     private mapFromDb(row: any): ListingMaster {
@@ -77,7 +85,7 @@ export class SupabaseListingRepository implements IListingRepository {
             .order('created_at', { ascending: false });
 
         if (error) throw error;
-        return (data || []).map(this.mapFromDb);
+        return (data || []).filter(row => !isHiddenHere(row)).map(this.mapFromDb);
     }
 
     async getById(id: string): Promise<ListingMaster | null> {
@@ -87,7 +95,7 @@ export class SupabaseListingRepository implements IListingRepository {
             .eq('id', id)
             .single();
 
-        if (error) return null;
+        if (error || isHiddenHere(data)) return null;
         return this.mapFromDb(data);
     }
 
@@ -100,7 +108,7 @@ export class SupabaseListingRepository implements IListingRepository {
             .order('created_at', { ascending: false });
 
         if (error) throw error;
-        return (data || []).map(this.mapFromDb);
+        return (data || []).filter(row => !isHiddenHere(row)).map(this.mapFromDb);
     }
 
     async getByNode(nodeId?: string): Promise<ListingMaster[]> {
@@ -114,7 +122,7 @@ export class SupabaseListingRepository implements IListingRepository {
 
         const { data, error } = await qb;
         if (error) throw error;
-        return (data || []).map(this.mapFromDb);
+        return (data || []).filter(row => !isHiddenHere(row)).map(this.mapFromDb);
     }
 
     async getByProvider(providerId: string): Promise<ListingMaster[]> {
@@ -125,7 +133,7 @@ export class SupabaseListingRepository implements IListingRepository {
             .order('created_at', { ascending: false });
 
         if (error) throw error;
-        return (data || []).map(this.mapFromDb);
+        return (data || []).filter(row => !isHiddenHere(row)).map(this.mapFromDb);
     }
 
     async search(options: {
@@ -175,7 +183,7 @@ export class SupabaseListingRepository implements IListingRepository {
             });
 
             if (error) throw error;
-            return (data || []).map(this.mapFromDb);
+            return (data || []).filter(row => !isHiddenHere(row)).map(this.mapFromDb);
         } else if (options.lat !== undefined && options.lng !== undefined && options.radius !== undefined) {
             // Geographic radius search using PostGIS RPC
             const { data, error } = await supabase.rpc('match_listings_by_radius', {
@@ -189,7 +197,17 @@ export class SupabaseListingRepository implements IListingRepository {
             });
 
             if (error) throw error;
-            return (data || []).map(this.mapFromDb);
+            if (!isWeChatMiniProgramWebview()) return (data || []).map(this.mapFromDb);
+
+            // This RPC doesn't return attributes, so isHiddenHere() can't
+            // see the flag. Look the hidden ids up, and fail closed.
+            const { data: hidden, error: hiddenError } = await supabase
+                .from('listing_masters')
+                .select('id')
+                .eq('attributes->>hideInMiniProgram', 'true');
+            if (hiddenError) throw hiddenError;
+            const hiddenIds = new Set((hidden || []).map(row => row.id));
+            return (data || []).filter((row: { id: string }) => !hiddenIds.has(row.id)).map(this.mapFromDb);
         } else {
             // Traditional keyword search
             let qb = supabase.from('listing_masters').select('*').eq('status', 'PUBLISHED');
@@ -233,7 +251,7 @@ export class SupabaseListingRepository implements IListingRepository {
                 .range(matchOffset, matchOffset + matchCount - 1);
 
             if (error) throw error;
-            return (data || []).map(this.mapFromDb);
+            return (data || []).filter(row => !isHiddenHere(row)).map(this.mapFromDb);
         }
     }
 

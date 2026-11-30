@@ -15,7 +15,6 @@ import { toast } from "sonner";
 import { useEnrichedListings } from "@/hooks/useEnrichedListings";
 import { cn } from "@/lib/utils";
 import { MASCOT_BY_TYPE } from "@/config/mascots";
-import { useDirectoryAvailable } from "@/lib/directory";
 
 type SortBy = 'newest' | 'rating' | 'reviews' | 'distance';
 
@@ -215,12 +214,7 @@ const CategoryListing = () => {
     const resolvedType = type === 'products' || type === 'secondhand' ? 'GOODS' : (type?.toUpperCase() as any) || undefined;
     const goodsTier = type === 'products' ? 'PRODUCT' : type === 'secondhand' ? 'SECONDHAND' : undefined;
 
-    const isServicePage = ['service', 'products'].includes(type?.toLowerCase() || '');
-    const showDirectory = useDirectoryAvailable(isServicePage);
-    const baseTabs = SIBLING_GROUPS[type?.toLowerCase() || ''];
-    const siblingTabs = showDirectory && baseTabs
-        ? [...baseTabs, { path: '/directory', labelZh: '商家名录', labelEn: 'Directory' }]
-        : baseTabs;
+    const siblingTabs = SIBLING_GROUPS[type?.toLowerCase() || ''];
 
     useEffect(() => {
         searchListings({
