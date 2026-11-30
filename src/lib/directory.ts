@@ -60,6 +60,38 @@ export const getDirectoryImageUrls = async (names: string[]): Promise<Record<str
     return Object.fromEntries((data || []).filter(d => d.path && d.signedUrl && !d.error).map(d => [d.path, d.signedUrl]));
 };
 
+/**
+ * Picks entries for the homepage: the order changes daily (same for everyone
+ * that day) and takes one per category in turn, so no merchant or industry
+ * owns the top spots. Position is never for sale.
+ */
+export const pickDailyEntries = <T extends { id: string; category: string }>(
+    entries: T[],
+    count: number,
+    day = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })
+): T[] => {
+    // FNV-1a with a final mix: small, stable, and well spread for similar ids.
+    const score = (text: string) => {
+        let h = 0x811c9dc5;
+        for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193);
+        h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+        return (h ^ (h >>> 13)) >>> 0;
+    };
+    const byCategory = new Map<string, T[]>();
+    [...entries]
+        .sort((a, b) => score(day + a.id) - score(day + b.id))
+        .forEach(entry => byCategory.set(entry.category, [...(byCategory.get(entry.category) || []), entry]));
+
+    const groups = [...byCategory.values()];
+    const picked: T[] = [];
+    for (let round = 0; picked.length < Math.min(count, entries.length); round++) {
+        for (const group of groups) {
+            if (group[round] && picked.length < count) picked.push(group[round]);
+        }
+    }
+    return picked;
+};
+
 /** "613-555-0100 (English)" → "tel:6135550100" */
 export const phoneHref = (phone: string) => `tel:${phone.split('(')[0].replace(/[^\d+]/g, '')}`;
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Building2, Copy, Globe, Loader2, Mail, MapPin, MessageCircle, Phone, Search } from "lucide-react";
 import { toast } from "sonner";
 import SEO from "@/components/SEO";
@@ -24,6 +24,8 @@ const contactIcon = "w-4 h-4 shrink-0 text-primary";
 
 const DirectoryPage = () => {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const selectedId = searchParams.get('entry');
     const { currentUser } = useAuthStore();
     const isZh = useConfigStore(s => s.language) === 'zh';
 
@@ -68,12 +70,16 @@ const DirectoryPage = () => {
 
     const visibleEntries = useMemo(() => {
         const q = query.trim().toLowerCase();
-        return entries.filter(e =>
+        const matches = entries.filter(e =>
             (!category || e.category === category) &&
             (!q || [e.name_zh, e.name_en, e.contact_person, e.services_zh, e.services_en]
                 .some(text => text?.toLowerCase().includes(q)))
         );
-    }, [entries, category, query]);
+        // Opened from a homepage card: show that merchant first. (Scrolling
+        // to it instead would drift as photos load in above it.)
+        const selected = matches.find(e => e.id === selectedId);
+        return selected ? [selected, ...matches.filter(e => e !== selected)] : matches;
+    }, [entries, category, query, selectedId]);
 
     const handleClaim = (entry: DirectoryEntry) => {
         if (!currentUser) {
@@ -206,7 +212,10 @@ const DirectoryPage = () => {
                             const photos = (entry.images || []).filter(image => imageUrls[image]);
 
                             return (
-                                <article key={entry.id} className="flex flex-col min-w-0 rounded-3xl border border-border bg-card p-5">
+                                <article key={entry.id} className={cn(
+                                    "flex flex-col min-w-0 rounded-3xl border bg-card p-5",
+                                    entry.id === selectedId ? 'border-primary ring-1 ring-primary' : 'border-border'
+                                )}>
                                         {photos.length > 0 && (
                                             <div className="flex gap-2 overflow-x-auto scrollbar-hide mb-4">
                                                 {photos.map((image, i) => (
