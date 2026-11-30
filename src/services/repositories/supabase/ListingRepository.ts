@@ -13,6 +13,20 @@ const isHiddenHere = (row: { attributes?: { hideInMiniProgram?: boolean } | null
 // A listing with no neighborhood serves all of Ottawa, so it shows in every one.
 const inNodeOrCitywide = (nodeId: string) => `node_id.eq.${nodeId},node_id.is.null`;
 
+// Postgres can't split Chinese into words, so full-text search only finds a
+// Chinese word that happens to stand alone. Chinese words are matched as
+// substrings instead. Longer runs are usually two-character words joined
+// together, so 汽车维修 also finds 汽车保养维修.
+const chineseWords = (query: string) =>
+    [...new Set((query.match(/\p{Script=Han}+/gu) || []).flatMap(run => {
+        const chars = [...run];
+        if (chars.length < 4 || chars.length % 2) return [run];
+        return Array.from({ length: chars.length / 2 }, (_, i) => chars.slice(i * 2, i * 2 + 2).join(''));
+    }))];
+
+// Chinese matches are filtered and paged in the browser, up to this many.
+const MAX_CHINESE_MATCHES = 500;
+
 export class SupabaseListingRepository implements IListingRepository {
     private mapFromDb(row: any): ListingMaster {
         return {
@@ -171,6 +185,10 @@ export class SupabaseListingRepository implements IListingRepository {
                 console.error('Embedding generation failed, falling back to keyword search:', embeddingError);
                 return this.search({ ...options, isSemantic: false });
             }
+            if (!embeddingData?.embedding?.some((n: number) => n !== 0)) {
+                // The function returns all zeros when it has no API key.
+                return this.search({ ...options, isSemantic: false });
+            }
 
             // 2. Similarity search using the UNIFIED pgvector RPC with Hybrid Ranking
             const { data, error } = await supabase.rpc('match_listings', {
@@ -186,8 +204,15 @@ export class SupabaseListingRepository implements IListingRepository {
                 p_lng: options.lng
             });
 
-            if (error) throw error;
-            const rows = (data || []).filter(row => !isHiddenHere(row));
+            if (error) {
+                console.error('Semantic search failed, falling back to keyword search:', error);
+                return this.search({ ...options, isSemantic: false });
+            }
+            // Listings with an all-zero embedding come back with a NaN
+            // similarity, which Postgres counts as above any threshold.
+            const matches = (data || []).filter((row: { similarity: unknown }) => Number.isFinite(row.similarity));
+            if (!matches.length) return this.search({ ...options, isSemantic: false });
+            const rows = matches.filter(row => !isHiddenHere(row));
             if (!options.nodeId) return rows.map(this.mapFromDb);
             return rows
                 .filter(row => !row.node_id || row.node_id === options.nodeId)
@@ -221,7 +246,24 @@ export class SupabaseListingRepository implements IListingRepository {
             // Traditional keyword search
             let qb = supabase.from('listing_masters').select('*').eq('status', 'PUBLISHED');
 
-            if (options.query) {
+            const words = chineseWords(options.query || '');
+            const named = words.length ? await this.findNamed(words) : [];
+            if (words.length) {
+                // Every word has to match somewhere. Han characters only, so
+                // they're safe inside the filter string.
+                for (const { word, categoryIds, providerIds } of named) {
+                    const anywhere = ['title_zh', 'title_en', 'description_zh', 'description_en']
+                        .map(column => `${column}.ilike.*${word}*`);
+                    anywhere.push(`fts_doc.fts(simple).${word}:*`); // tags
+                    if (categoryIds.length) anywhere.push(`category_id.in.(${categoryIds.join(',')})`);
+                    if (providerIds.length) anywhere.push(`provider_id.in.(${providerIds.join(',')})`);
+                    qb = qb.or(anywhere.join(','));
+                }
+                // Anything else typed alongside, e.g. the "poke" in "poke 外卖"
+                const rest = (options.query || '').replace(/\p{Script=Han}+/gu, ' ')
+                    .match(/[\p{L}\p{N}]+/gu)?.join(' ');
+                if (rest) qb = qb.textSearch('fts_doc', rest, { config: 'simple', type: 'plain' });
+            } else if (options.query) {
                 // High-performance Full-Text Search using GIN index
                 qb = qb.textSearch('fts_doc', options.query, {
                     config: 'simple',
@@ -255,6 +297,22 @@ export class SupabaseListingRepository implements IListingRepository {
                     qb = qb.order('created_at', { ascending: false });
             }
 
+            if (words.length) {
+                const { data, error } = await qb.range(0, MAX_CHINESE_MATCHES - 1);
+                if (error) throw error;
+                const rows = (data || []).filter(row => !isHiddenHere(row));
+                // Descriptions share wording (a disclaimer mentions 保险), so
+                // they only count when no title, tag, category or provider
+                // name matches.
+                const byName = rows.filter(row => named.every(({ word, categoryIds, providerIds }) =>
+                    [row.title_zh, row.title_en, ...(row.tags || [])].some(text => text?.includes(word))
+                    || categoryIds.includes(row.category_id)
+                    || providerIds.includes(row.provider_id)));
+                return (byName.length ? byName : rows)
+                    .slice(matchOffset, matchOffset + matchCount)
+                    .map(this.mapFromDb);
+            }
+
             // Apply pagination to traditional search
             const { data, error } = await qb
                 .range(matchOffset, matchOffset + matchCount - 1);
@@ -262,6 +320,22 @@ export class SupabaseListingRepository implements IListingRepository {
             if (error) throw error;
             return (data || []).filter(row => !isHiddenHere(row)).map(this.mapFromDb);
         }
+    }
+
+    // For each word, the categories and providers whose name contains it.
+    private async findNamed(words: string[]) {
+        const nameHas = (column: string) => words.map(word => `${column}.ilike.*${word}*`).join(',');
+        const [categories, providers] = await Promise.all([
+            supabase.from('ref_codes').select('code_id, zh_name').eq('type', 'CATEGORY').or(nameHas('zh_name')),
+            supabase.from('provider_profiles').select('id, business_name_zh').or(nameHas('business_name_zh')).limit(100)
+        ]);
+        if (categories.error) throw categories.error;
+        if (providers.error) throw providers.error;
+        return words.map(word => ({
+            word,
+            categoryIds: categories.data.filter(c => c.zh_name?.includes(word)).map(c => c.code_id as string),
+            providerIds: providers.data.filter(p => p.business_name_zh?.includes(word)).map(p => p.id as string)
+        }));
     }
 
     async create(listing: Omit<ListingMaster, 'id' | 'createdAt' | 'updatedAt'>): Promise<ListingMaster> {
