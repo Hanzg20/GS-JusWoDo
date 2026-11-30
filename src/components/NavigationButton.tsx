@@ -38,6 +38,8 @@ const NavigationButton: React.FC<NavigationButtonProps> = ({
     const [isOpen, setIsOpen] = useState(false);
     const { language } = useConfigStore();
     const isZh = language === 'zh';
+    const buttonText = isZh ? '导航' : 'Navigate';
+    const isIconOnly = size === 'icon';
 
     const navigationOptions = {
         latitude,
@@ -66,9 +68,10 @@ const NavigationButton: React.FC<NavigationButtonProps> = ({
                 size={size}
                 className={className}
                 onClick={handleSmartNavigate}
+                aria-label={buttonText}
             >
-                <Navigation className="w-4 h-4 mr-2" />
-                {isZh ? '导航' : 'Navigate'}
+                <Navigation className={isIconOnly ? "w-4 h-4" : "w-4 h-4 mr-2"} />
+                {!isIconOnly && buttonText}
             </Button>
         );
     }
@@ -76,9 +79,9 @@ const NavigationButton: React.FC<NavigationButtonProps> = ({
     return (
         <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
             <DropdownMenuTrigger asChild>
-                <Button variant={variant} size={size} className={className}>
-                    <Navigation className="w-4 h-4 mr-2" />
-                    {isZh ? '导航' : 'Navigate'}
+                <Button variant={variant} size={size} className={className} aria-label={buttonText}>
+                    <Navigation className={isIconOnly ? "w-4 h-4" : "w-4 h-4 mr-2"} />
+                    {!isIconOnly && buttonText}
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-72">

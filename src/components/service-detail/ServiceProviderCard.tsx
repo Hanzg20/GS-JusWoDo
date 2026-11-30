@@ -35,7 +35,7 @@ export function ServiceProviderCard({ provider, master, distance, isInArea, onCh
             <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 blur-3xl" />
 
             {/* Provider Profile (Neighbor Trust Section) */}
-            <div className="flex items-center gap-4 mb-6">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-4 mb-6">
                 <Link to={`/provider/${provider.id}`} className="relative group cursor-pointer block">
                     <div className="w-16 h-16 rounded-3xl overflow-hidden border-2 border-white shadow-card group-hover:shadow-lg transition-all">
                         <img src={provider.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${provider.id}`} alt="Provider" className="w-full h-full object-cover bg-muted" />
@@ -44,17 +44,17 @@ export function ServiceProviderCard({ provider, master, distance, isInArea, onCh
                         <Shield className="w-3 h-3 text-white" />
                     </div>
                 </Link>
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                     <Link to={`/provider/${provider.id}`} className="block group cursor-pointer">
-                        <div className="flex items-center gap-2 mb-1">
-                            <h2 className="text-xl font-black text-foreground tracking-tight group-hover:text-primary transition-colors">
+                        <div className="flex flex-wrap items-center gap-2 mb-1">
+                            <h2 className="min-w-0 break-words text-xl font-black text-foreground tracking-tight group-hover:text-primary transition-colors">
                                 {provider.businessNameEn || provider.businessNameZh || provider.name || t.neighbor}
                             </h2>
                             <Badge className="bg-primary/10 text-primary border-none text-[10px] font-black tracking-tighter uppercase px-2 py-0">
                                 {provider.identity === 'MERCHANT' ? t.merchant : t.neighbor}
                             </Badge>
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                             <div className="flex items-center gap-1 px-2 py-1 bg-secondary/10 rounded-lg">
                                 <Star className="w-3 h-3 fill-secondary text-secondary" />
                                 <span className="text-xs font-black text-foreground">{provider.stats.averageRating}</span>
@@ -86,8 +86,8 @@ export function ServiceProviderCard({ provider, master, distance, isInArea, onCh
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex flex-col gap-2">
-                    <div className="flex items-center gap-2">
+                <div className="w-full sm:w-auto">
+                    <div className="flex items-center justify-end gap-2">
                         <NavigationButton
                             latitude={master?.location?.coordinates?.lat || 0}
                             longitude={master?.location?.coordinates?.lng || 0}
