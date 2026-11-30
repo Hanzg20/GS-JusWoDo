@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useConfigStore } from "@/stores/configStore";
+import { useShownRefCodes } from "@/hooks/useShownRefCodes";
 import { ChevronRight } from "lucide-react";
 
 interface CategoryMenuProps {
@@ -24,7 +25,8 @@ const PILLARS: { pillarId: string; path: string }[] = [
 
 export function CategoryMenu({ onSelect, onClose }: CategoryMenuProps) {
     const navigate = useNavigate();
-    const { language, refCodes } = useConfigStore();
+    const { language } = useConfigStore();
+    const refCodes = useShownRefCodes();
     const isZh = language === 'zh';
 
     const handleClick = (path: string) => {

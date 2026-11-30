@@ -153,6 +153,18 @@ export class SupabaseListingRepository implements IListingRepository {
         return (data || []).filter(row => !isHiddenHere(row)).map(this.mapFromDb);
     }
 
+    async getUsedCategoryIds(): Promise<string[]> {
+        const { data, error } = await supabase
+            .from('listing_masters')
+            .select('category_id, attributes')
+            .eq('status', 'PUBLISHED')
+            .eq('type', 'SERVICE')
+            .not('category_id', 'is', null);
+
+        if (error) throw error;
+        return [...new Set((data || []).filter(row => !isHiddenHere(row)).map(row => row.category_id as string))];
+    }
+
     async search(options: {
         query?: string,
         nodeId?: string,
@@ -275,8 +287,15 @@ export class SupabaseListingRepository implements IListingRepository {
 
             if (options.categoryId) {
                 if (options.categoryId.endsWith('0000')) {
-                    const prefix = options.categoryId.substring(0, 3);
-                    qb = qb.like('category_id', `${prefix}%`);
+                    // A whole group. Look its categories up: they keep their
+                    // code when they move, so it doesn't say which group
+                    // they're in.
+                    const { data: children, error: childrenError } = await supabase
+                        .from('ref_codes')
+                        .select('code_id')
+                        .eq('parent_id', options.categoryId);
+                    if (childrenError) throw childrenError;
+                    qb = qb.in('category_id', [options.categoryId, ...(children || []).map(c => c.code_id)]);
                 } else {
                     qb = qb.eq('category_id', options.categoryId);
                 }

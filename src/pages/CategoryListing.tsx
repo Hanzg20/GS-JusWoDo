@@ -13,6 +13,7 @@ import { Separator } from "@/components/ui/separator";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { useEnrichedListings } from "@/hooks/useEnrichedListings";
+import { useShownRefCodes } from "@/hooks/useShownRefCodes";
 import { cn } from "@/lib/utils";
 import { MASCOT_BY_TYPE } from "@/config/mascots";
 
@@ -56,6 +57,7 @@ const CategoryListing = () => {
     const { listings, isLoading, searchListings } = useListingStore();
     const { currentUser } = useAuthStore();
     const { refCodes, language, activeNodeId } = useConfigStore();
+    const shownRefCodes = useShownRefCodes();
     const [isSmartSearch, setIsSmartSearch] = useState(true);
     const [showFilters, setShowFilters] = useState(false);
     const [shownCount, setShownCount] = useState(PAGE_SIZE);
@@ -140,10 +142,10 @@ const CategoryListing = () => {
         if (type?.toLowerCase() === 'products') return [];
         const pillarId = TYPE_TO_PILLAR[type?.toLowerCase() || ''];
         if (!pillarId) return [];
-        return refCodes
+        return shownRefCodes
             .filter(r => r.type === 'INDUSTRY' && r.parentId === pillarId)
             .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
-    }, [refCodes, type]);
+    }, [shownRefCodes, type]);
 
     // 三级分类 (CATEGORY tier) under the selected industry — the finer
     // "筛选" chips. Scoped to the selected industry once one is picked;
@@ -155,9 +157,9 @@ const CategoryListing = () => {
         if (!pillarId) return [];
         const industryIds = selectedIndustryId
             ? [selectedIndustryId]
-            : refCodes.filter(r => r.type === 'INDUSTRY' && r.parentId === pillarId).map(i => i.codeId);
-        return refCodes.filter(r => r.type === 'CATEGORY' && industryIds.includes(r.parentId || ''));
-    }, [refCodes, type, selectedIndustryId]);
+            : shownRefCodes.filter(r => r.type === 'INDUSTRY' && r.parentId === pillarId).map(i => i.codeId);
+        return shownRefCodes.filter(r => r.type === 'CATEGORY' && industryIds.includes(r.parentId || ''));
+    }, [shownRefCodes, type, selectedIndustryId]);
 
     // Picking an industry tab should visibly narrow results right away,
     // not just narrow which finer "筛选" chips are offered — otherwise
@@ -298,7 +300,7 @@ const CategoryListing = () => {
                 {pillarIndustries.length > 0 && (
                     <div className="container flex items-center gap-4 sm:gap-6 h-9 sm:h-10 overflow-x-auto scrollbar-hide mb-1">
                         <button
-                            onClick={() => setSelectedIndustryId(undefined)}
+                            onClick={() => { setSelectedIndustryId(undefined); setSelectedCategoryId(undefined); }}
                             className={cn(
                                 "relative h-full shrink-0 text-[13px] sm:text-sm transition-colors",
                                 !selectedIndustryId ? 'font-bold text-foreground' : 'font-medium text-muted-foreground/70'

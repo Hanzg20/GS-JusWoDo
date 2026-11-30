@@ -37,6 +37,7 @@ export interface IListingRepository {
     getByCategory(categoryId: string): Promise<ListingMaster[]>;
     getByNode(nodeId?: string): Promise<ListingMaster[]>; // New: Filter by pilot node (omit to get every node)
     getByProvider(providerId: string): Promise<ListingMaster[]>;
+    getUsedCategoryIds(): Promise<string[]>; // Categories with a published service visible here
     search(options: {
         query?: string,
         nodeId?: string,
