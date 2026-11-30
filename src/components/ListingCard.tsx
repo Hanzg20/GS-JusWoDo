@@ -252,12 +252,13 @@ export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: num
                     </button>
 
                     {/* Provider avatar: champagne-gold ring, white inset. The
-                        provider row below has the name and link. */}
+                        provider row below has the name and link. Scales down
+                        on small cards (two per row on phones). */}
                     {coverAvatar && (
                         <div
                             aria-hidden="true"
                             data-cover-avatar
-                            className="absolute bottom-2.5 left-2.5 w-14 h-14 rounded-full p-[1.5px] bg-gradient-to-br from-[#f3e3bd] via-[#c6a15b] to-[#ecd9ab] shadow-[0_4px_14px_rgba(60,42,12,0.28)] pointer-events-none"
+                            className="absolute bottom-2 left-2 sm:bottom-2.5 sm:left-2.5 w-1/5 min-w-9 max-w-14 aspect-square rounded-full p-[1.5px] bg-gradient-to-br from-[#f3e3bd] via-[#c6a15b] to-[#ecd9ab] shadow-[0_4px_14px_rgba(60,42,12,0.28)] pointer-events-none"
                         >
                             <img
                                 src={thumbUrl(coverAvatar, 160)}

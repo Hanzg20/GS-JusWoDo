@@ -1,313 +1,244 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { List, Loader2, Map as MapIcon, X } from 'lucide-react';
+import type { LatLngBounds } from 'leaflet';
 import SEO from '@/components/SEO';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
-import MarkerCluster from '@/components/map/MarkerCluster';
+import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
-import { Loader2, MapPin, Filter, Star, X } from 'lucide-react';
-import { useLocation } from '@/hooks/useLocation';
+import { ListingCard } from '@/components/ListingCard';
+import { SkeletonCard } from '@/components/ui/SkeletonCard';
+import { useEnrichedListings } from '@/hooks/useEnrichedListings';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { getPin } from '@/lib/mapPin';
+import { sortByTrending } from '@/lib/trending';
+import { cn } from '@/lib/utils';
 import { repositoryFactory } from '@/services/repositories/factory';
-import { ListingMaster, ListingType } from '@/types/domain';
-import { useConfigStore, SERVICE_AREA_RADIUS_METERS } from '@/stores/configStore';
-import { toast } from 'sonner';
-import L from 'leaflet';
-import { renderToString } from 'react-dom/server';
-import { useMap } from 'react-leaflet';
+import { browseNodeId, useConfigStore } from '@/stores/configStore';
+import { ListingMaster } from '@/types/domain';
 
-// Fix Leaflet rendering issues when container size changes
-const MapResizer = () => {
-    const map = useMap();
-    useEffect(() => {
-        // Trigger a redraw after a short delay to ensure the container is fully rendered
-        const timer = setTimeout(() => {
-            map.invalidateSize();
-        }, 100);
-        return () => clearTimeout(timer);
-    }, [map]);
-    return null;
-};
+// Loaded only when a map is actually shown, so the list on phones doesn't
+// wait for it.
+const DiscoveryMap = lazy(() => import('@/components/map/discovery/DiscoveryMap'));
 
-// Sub-components
-import { MapFilters } from '@/components/map/discovery/MapFilters';
-import { MapController } from '@/components/map/discovery/MapController';
-import { ListingsDrawer } from '@/components/map/discovery/ListingsDrawer';
+const MAX_RESULTS = 1000;
+const PAGE_SIZE = 48;
 
-// Fix Leaflet marker icons
-// @ts-ignore
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-    iconRetinaUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon-2x.png',
-    iconUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon.png',
-    shadowUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-shadow.png',
-});
+const TYPES: { id: string; zh: string; en: string; matches: (l: ListingMaster) => boolean }[] = [
+    { id: 'SERVICE', zh: '服务', en: 'Services', matches: l => l.type === 'SERVICE' || l.type === 'CONSULTATION' },
+    { id: 'PRODUCT', zh: '产品', en: 'Products', matches: l => l.type === 'GOODS' && l.attributes?.goodsTier === 'PRODUCT' },
+    { id: 'SECONDHAND', zh: '二手', en: 'Secondhand', matches: l => l.type === 'GOODS' && l.attributes?.goodsTier !== 'PRODUCT' },
+    { id: 'TASK', zh: '任务', en: 'Tasks', matches: l => l.type === 'TASK' },
+    { id: 'RENTAL', zh: '租赁', en: 'Rentals', matches: l => l.type === 'RENTAL' },
+];
 
-// Custom Icons for different types — avoiding blue/green entirely since
-// OpenStreetMap tiles are themselves blue (water) and green (parks), which
-// made markers nearly invisible against the basemap.
-const getIcon = (type: ListingType) => {
-    let color = '#dc2626'; // Default: crimson
-    if (type === 'GOODS') color = '#db2777'; // Magenta
-    if (type === 'TASK') color = '#f59e0b'; // Amber
-    if (type === 'RENTAL') color = '#7c3aed'; // Purple
-
-    return L.divIcon({
-        html: `<div style="background-color: ${color}; width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; display: flex; align-items: center; justify-content: center; color: white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-               </div>`,
-        className: 'custom-div-icon',
-        iconSize: [30, 30],
-        iconAnchor: [15, 30],
-    });
-};
-
-// Helper to render popup content as HTML string for clustering
-const getPopupHtml = (listing: ListingMaster, language: string) => {
-    return renderToString(
-        <Card className="border-0 shadow-none overflow-hidden w-[220px]">
-            <div className="relative h-24 overflow-hidden">
-                <img
-                    src={listing.images?.[0] || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4'}
-                    alt={listing.titleZh}
-                    className="w-full h-full object-cover"
-                />
-                <Badge className="absolute top-2 right-2 bg-background/80 backdrop-blur-sm text-foreground border-0 text-[10px] h-5">
-                    {listing.type}
-                </Badge>
-            </div>
-            <div className="p-3">
-                <h4 className="font-bold text-sm line-clamp-1 mb-0.5">
-                    {language === 'zh' ? listing.titleZh : listing.titleEn}
-                </h4>
-                <div className="flex items-center gap-1 text-[10px] text-muted-foreground mb-2">
-                    <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                    <span className="font-bold text-amber-600">{listing.rating}</span>
-                </div>
-                <div className="text-[10px] font-black text-primary mb-2 flex items-center gap-1">
-                    <MapPin className="w-3 h-3" />
-                    {listing.distanceMeters
-                        ? (listing.distanceMeters > 1000
-                            ? `${(listing.distanceMeters / 1000).toFixed(1)} km`
-                            : `${Math.round(listing.distanceMeters)} m`)
-                        : (language === 'zh' ? '就在附近' : 'Nearby')}
-                </div>
-                <div className="w-full py-1.5 text-center bg-primary text-white rounded-lg text-xs font-bold cursor-pointer">
-                    {language === 'zh' ? '查看详情' : 'View Details'}
-                </div>
-            </div>
-        </Card>
-    );
-};
-
+/**
+ * The homepage's "View More": everything in its feed, in the same order.
+ * Wide screens show the list with a smaller map beside it. Phones and
+ * tablets start on the list and can switch to the map (?view=map).
+ */
 const MapDiscovery = () => {
-    const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
-    const { language } = useConfigStore();
-    const { coords, loading: locLoading, error: locError } = useLocation();
+    const { language, activeNodeId } = useConfigStore();
+    const isZh = language === 'zh';
+    const isWide = useMediaQuery('(min-width: 1024px)');
 
     const [listings, setListings] = useState<ListingMaster[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [mapCenter, setMapCenter] = useState<[number, number] | null>(null);
-    const [activeType, setActiveType] = useState<ListingType | 'ALL'>('ALL');
-    const [viewMode, setViewMode] = useState<'MAP' | 'LIST'>('MAP');
+    const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+    const [attempt, setAttempt] = useState(0);
+    const [type, setType] = useState('ALL');
+    const [area, setArea] = useState<LatLngBounds | null>(null);
+    const [shownCount, setShownCount] = useState(PAGE_SIZE);
 
-    const searchQuery = searchParams.get('q');
-    const searchCategory = searchParams.get('category');
+    const query = searchParams.get('q') || undefined;
+    const categoryId = searchParams.get('category') || undefined;
+    const isMapView = !isWide && searchParams.get('view') === 'map';
+    const showMap = isWide || isMapView;
 
-    // Default radius matches the whole pilot service area, not a tight
-    // walkable distance — with only a handful of listings total, all
-    // clustered in one neighborhood, a small default (previously 5km) meant
-    // almost nobody saw anything unless they were standing right in that
-    // neighborhood or happened to pan/zoom there manually.
-    const fetchListings = useCallback(async (lat: number, lng: number, radius: number = SERVICE_AREA_RADIUS_METERS) => {
-        setLoading(true);
-        try {
-            const repo = repositoryFactory.getListingRepository();
-
-            // Build search options
-            const options: any = {
-                lat,
-                lng,
-                radius,
-                type: activeType === 'ALL' ? undefined : activeType as ListingType
-            };
-
-            // Add text search if present
-            if (searchQuery) {
-                options.query = searchQuery;
-            }
-
-            // Add category filter if present
-            if (searchCategory) {
-                options.categoryId = searchCategory;
-            }
-
-            const results = await repo.search(options);
-            setListings(results);
-        } catch (error) {
-            console.error("Error fetching map listings:", error);
-        } finally {
-            setLoading(false);
-        }
-    }, [activeType, searchQuery, searchCategory]);
-
-    const OTTAWA_CENTER: [number, number] = [45.4215, -75.6972];
+    // No location needed, so nothing holds the list up.
+    useEffect(() => {
+        let isCurrent = true;
+        setStatus('loading');
+        setArea(null);
+        repositoryFactory.getListingRepository()
+            .search({ query, categoryId, nodeId: browseNodeId(activeNodeId), limit: MAX_RESULTS })
+            .then(results => {
+                if (!isCurrent) return;
+                setListings(sortByTrending(results));
+                setStatus('ready');
+            })
+            .catch(error => {
+                console.error('Failed to load listings:', error);
+                if (isCurrent) setStatus('failed');
+            });
+        return () => { isCurrent = false; };
+    }, [query, categoryId, activeNodeId, attempt]);
 
     useEffect(() => {
-        if (coords) {
-            setMapCenter([coords.lat, coords.lng]);
-            fetchListings(coords.lat, coords.lng);
-        } else if (locError) {
-            console.warn("Location error, falling back to Ottawa center:", locError);
-            toast.error(language === 'zh' ? '无法获取您的位置，已切换至渥太华中心' : 'Could not get your location, falling back to Ottawa center');
-            setMapCenter(OTTAWA_CENTER);
-            fetchListings(OTTAWA_CENTER[0], OTTAWA_CENTER[1]);
-        } else if (!coords && !locLoading && !locError) {
-            // Fallback if no location yet (e.g. strict privacy but no error)
-            // Or initial load
-            // setMapCenter(OTTAWA_CENTER);
-            // fetchListings(OTTAWA_CENTER[0], OTTAWA_CENTER[1]);
-        }
-    }, [coords, locError, fetchListings, language]);
+        setShownCount(PAGE_SIZE);
+    }, [listings, type, area]);
 
-    const handleSearchArea = useCallback((map: L.Map) => {
-        const center = map.getCenter();
-        const bounds = map.getBounds();
-        const northEast = bounds.getNorthEast();
-        const radius = Math.round(center.distanceTo(northEast));
-        fetchListings(center.lat, center.lng, radius);
-    }, [fetchListings]);
+    const types = TYPES.filter(t => listings.some(t.matches));
+    // Falls back to All if the new neighborhood has none of the chosen type.
+    const activeType = types.find(t => t.id === type);
 
-    const clearSearch = useCallback(() => {
-        setSearchParams({});
-    }, [setSearchParams]);
+    const ofType = useMemo(
+        () => activeType ? listings.filter(activeType.matches) : listings,
+        [listings, activeType]
+    );
+    const pinned = useMemo(() => ofType.filter(getPin), [ofType]);
 
-    const clusterMarkers = useMemo(() => {
-        return listings
-            .filter(l => l.location?.coordinates)
-            .map(listing => ({
-                id: listing.id,
-                position: [listing.location!.coordinates!.lat, listing.location!.coordinates!.lng] as [number, number],
-                icon: getIcon(listing.type),
-                popup: getPopupHtml(listing, language)
-            }));
-    }, [listings, language]);
+    // Listings with no pin can't be placed inside or outside an area, and
+    // are mostly citywide, so they stay.
+    const results = useMemo(() => !area ? ofType : ofType.filter(listing => {
+        const pin = getPin(listing);
+        return !pin || area.contains([pin.lat, pin.lng]);
+    }), [ofType, area]);
+    const shown = useMemo(() => results.slice(0, shownCount), [results, shownCount]);
+    const cards = useEnrichedListings(shown);
 
-    if (locLoading) return (
-        <div className="flex flex-col items-center justify-center h-[calc(100vh-64px)] bg-muted/20">
-            <Loader2 className="w-10 h-10 animate-spin text-primary" />
-            <p className="mt-4 text-muted-foreground">{language === 'zh' ? '正在获取您的位置...' : 'Locating you...'}</p>
-        </div>
+    // Switching views keeps the visitor's place in the list.
+    const listScroll = useRef(0);
+    const wasMapView = useRef(isMapView);
+    useLayoutEffect(() => {
+        if (wasMapView.current === isMapView) return;
+        wasMapView.current = isMapView;
+        window.scrollTo(0, isMapView ? 0 : listScroll.current);
+    }, [isMapView]);
+
+    const toggleView = () => {
+        if (!isMapView) listScroll.current = window.scrollY;
+        setSearchParams(params => {
+            if (isMapView) params.delete('view');
+            else params.set('view', 'map');
+            return params;
+        }, { replace: true });
+    };
+
+    const searchArea = (bounds: LatLngBounds) => {
+        listScroll.current = 0; // a different list
+        setArea(bounds);
+    };
+    const clearArea = () => {
+        listScroll.current = 0;
+        setArea(null);
+    };
+
+    const chipClass = (isActive: boolean) => cn(
+        "shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-colors",
+        isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground'
     );
 
     return (
-        <div className="h-[calc(100vh-64px)] relative flex flex-col overflow-hidden">
+        <div className={cn("min-h-screen bg-background", !isMapView && "pb-32 lg:pb-0")}>
             <SEO
-                title={searchQuery ? `${searchQuery} - ${language === 'zh' ? '地图搜索' : 'Map Search'}` : (language === 'zh' ? '发现服务' : 'Discover Local Services')}
-                description={language === 'zh' ? '在地图上探索附近的优质服务和邻里互助。' : 'Explore trusted local services and neighbors on the map.'}
+                title={isZh ? '发现' : 'Discover'}
+                description={isZh ? '浏览附近的服务、产品和邻里信息。' : 'Browse local services, products and neighbors.'}
             />
-            {/* Search Banner */}
-            {(searchQuery || searchCategory) && (
-                <div className="absolute top-16 left-0 right-0 z-[990] px-4 flex justify-center pointer-events-none">
-                    <div className="bg-primary text-primary-foreground text-xs font-bold px-4 py-2 rounded-full shadow-lg flex items-center gap-2 pointer-events-auto animate-in slide-in-from-top-2">
-                        <span>
-                            {language === 'zh' ? '搜索结果: ' : 'Showing results for: '}
-                            <span className="opacity-90">
-                                {searchQuery && `"${searchQuery}"`}
-                                {searchQuery && searchCategory && ' + '}
-                                {searchCategory && (language === 'zh' ? '指定分类' : 'Category')}
-                            </span>
-                        </span>
-                        <button onClick={clearSearch} className="hover:bg-primary-foreground/20 rounded-full p-0.5">
-                            <X className="w-3 h-3" />
+            <Header />
+
+            <div className="sticky top-16 z-40 bg-card border-b border-border">
+                <div className="container max-w-7xl px-4 sm:px-6 h-14 flex items-center gap-2 overflow-x-auto scrollbar-hide">
+                    <button className={chipClass(!activeType)} onClick={() => { listScroll.current = 0; setType('ALL'); }}>
+                        {isZh ? '全部' : 'All'}
+                    </button>
+                    {types.map(t => (
+                        <button key={t.id} className={chipClass(activeType === t)} onClick={() => { listScroll.current = 0; setType(t.id); }}>
+                            {isZh ? t.zh : t.en}
                         </button>
-                    </div>
-                </div>
-            )}
-
-            {/* Filter Bar */}
-            <MapFilters activeType={activeType} onTypeChange={setActiveType} />
-
-            {/* Map Container */}
-            <div className={`flex-1 w-full relative transition-all duration-300 ${viewMode === 'LIST' ? 'opacity-0 md:opacity-100 pointer-events-none md:pointer-events-auto scale-95 md:scale-100' : 'opacity-100 scale-100'}`}>
-                {mapCenter && (
-                    <MapContainer
-                        center={mapCenter}
-                        zoom={14}
-                        className="h-full w-full"
-                        style={{ height: '100%', width: '100%' }}
-                        zoomControl={false}
-                        touchZoom={true}
-                        doubleClickZoom={true}
-                        scrollWheelZoom={true}
-                        dragging={true}
-                    >
-                        <MapResizer />
-                        <TileLayer
-                            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                            maxZoom={19}
-                            minZoom={10}
-                        />
-
-                        {/* Search in this area button */}
-                        <MapController onSearchArea={handleSearchArea} />
-
-                        {/* User Location Marker */}
-                        {coords && (
-                            <Marker
-                                position={[coords.lat, coords.lng]}
-                                icon={L.divIcon({
-                                    html: '<div class="w-4 h-4 bg-blue-500 rounded-full border-2 border-white shadow-lg animate-pulse"></div>',
-                                    className: 'user-location-icon'
-                                })}
-                            >
-                                <Popup>
-                                    <div className="text-xs font-bold">{language === 'zh' ? '您在这里' : 'You are here'}</div>
-                                </Popup>
-                            </Marker>
-                        )}
-
-                        {/* Clusters */}
-                        <MarkerCluster
-                            markers={clusterMarkers}
-                            onMarkerClick={(id) => {
-                                console.log('Marker clicked:', id);
-                            }}
-                        />
-                    </MapContainer>
-                )}
-
-                {loading && (
-                    <div className="absolute top-20 right-4 z-[1000] bg-background/80 backdrop-blur-md rounded-lg p-2 shadow-lg flex items-center gap-2 border">
-                        <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                        <span className="text-xs font-medium">{language === 'zh' ? '正在加载...' : 'Loading...'}</span>
-                    </div>
-                )}
-            </div>
-
-            {/* List Toggle Button (Floating) - Enhanced for mobile */}
-            <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-[1010] md:hidden safe-area-bottom">
-                <Button
-                    size="lg"
-                    className="rounded-full shadow-2xl px-8 py-6 font-black tracking-widest bg-gradient-to-r from-foreground to-foreground/90 text-background hover:from-foreground/90 hover:to-foreground/80 transition-all duration-300 hover:scale-110 active:scale-95 border-4 border-background"
-                    onClick={() => setViewMode(prev => prev === 'MAP' ? 'LIST' : 'MAP')}
-                >
-                    {viewMode === 'MAP' ? (
-                        <span className="flex items-center gap-2">
-                            <Filter className="w-5 h-5" /> {language === 'zh' ? '查看列表' : 'View List'}
-                        </span>
-                    ) : (
-                        <span className="flex items-center gap-2">
-                            <MapPin className="w-5 h-5" /> {language === 'zh' ? '返回地图' : 'Back to Map'}
+                    ))}
+                    {(query || categoryId) && (
+                        <button
+                            className={cn(chipClass(false), "flex items-center gap-1")}
+                            onClick={() => setSearchParams(isMapView ? { view: 'map' } : {}, { replace: true })}
+                        >
+                            {query ? `“${query}”` : (isZh ? '指定分类' : 'Category')} <X className="w-3 h-3" />
+                        </button>
+                    )}
+                    {area && (
+                        <button className={cn(chipClass(false), "flex items-center gap-1")} onClick={clearArea}>
+                            {isZh ? '地图区域' : 'Map area'} <X className="w-3 h-3" />
+                        </button>
+                    )}
+                    {status === 'ready' && (
+                        <span className="ml-auto pl-2 shrink-0 text-xs text-muted-foreground" aria-live="polite">
+                            {results.length} {isZh ? '个结果' : 'results'}
                         </span>
                     )}
-                </Button>
+                </div>
             </div>
 
-            {/* Listings Drawer (Overlay/Sidebar) */}
-            <ListingsDrawer listings={listings} isOpen={viewMode === 'LIST'} />
+            <main className={cn(!isMapView && "container max-w-7xl px-4 sm:px-6 py-5 lg:flex lg:gap-6 lg:items-start")}>
+                <section className={cn("min-w-0 lg:flex-1", isMapView && "hidden")}>
+                    {status === 'failed' ? (
+                        <div className="text-center py-20 text-muted-foreground">
+                            <p className="mb-4">{isZh ? '加载失败，请重试' : "Couldn't load this. Please try again."}</p>
+                            <Button variant="outline" className="rounded-full" onClick={() => setAttempt(n => n + 1)}>
+                                {isZh ? '重试' : 'Try again'}
+                            </Button>
+                        </div>
+                    ) : status === 'ready' && results.length === 0 ? (
+                        <p className="text-center py-20 text-muted-foreground">
+                            {isZh ? '暂时没有内容，换个社区或条件试试' : 'Nothing here yet. Try another neighborhood or filter.'}
+                        </p>
+                    ) : (
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
+                            {status === 'loading'
+                                ? [...Array(6)].map((_, i) => <SkeletonCard key={i} />)
+                                : cards.map(item => <ListingCard key={item.id} item={item} />)}
+                        </div>
+                    )}
+                    {status === 'ready' && results.length > shownCount && (
+                        <div className="flex justify-center pt-8">
+                            <Button
+                                variant="outline"
+                                className="rounded-full px-8"
+                                onClick={() => setShownCount(count => count + PAGE_SIZE)}
+                            >
+                                {isZh
+                                    ? `显示更多（还有 ${results.length - shownCount} 个）`
+                                    : `Show more (${results.length - shownCount} left)`}
+                            </Button>
+                        </div>
+                    )}
+                </section>
+
+                {showMap && (
+                    <aside
+                        aria-label={isZh ? '地图' : 'Map'}
+                        className={isMapView
+                            // Below the header and filters (7.75rem with borders), above
+                            // the bottom nav, which is only there below md.
+                            ? "h-[calc(100dvh-11.25rem-env(safe-area-inset-bottom))] md:h-[calc(100dvh-7.75rem)]"
+                            : "sticky top-[8.75rem] w-[34%] shrink-0 h-[calc(100vh-10rem)] rounded-2xl overflow-hidden border border-border"}
+                    >
+                        <Suspense fallback={
+                            <div className="h-full flex items-center justify-center bg-muted/40">
+                                <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                            </div>
+                        }>
+                            <DiscoveryMap
+                                listings={pinned}
+                                unpinnedCount={ofType.length - pinned.length}
+                                fitKey={`${status}|${activeNodeId}|${activeType?.id}|${query}|${categoryId}`}
+                                onSearchArea={searchArea}
+                            />
+                        </Suspense>
+                    </aside>
+                )}
+            </main>
+
+            {!isWide && (
+                <Button
+                    className="fixed left-1/2 -translate-x-1/2 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-6 z-40 h-11 rounded-full px-6 gap-2 font-bold shadow-xl bg-foreground text-background hover:bg-foreground/90"
+                    onClick={toggleView}
+                >
+                    {isMapView ? <List className="w-4 h-4" /> : <MapIcon className="w-4 h-4" />}
+                    {isMapView ? (isZh ? '列表' : 'List') : (isZh ? '地图' : 'Map')}
+                </Button>
+            )}
+
+            {!isMapView && <Footer />}
         </div>
     );
 };

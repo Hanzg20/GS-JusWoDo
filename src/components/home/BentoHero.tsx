@@ -60,7 +60,7 @@ export function BentoHero({ featuredListings = [] }: BentoHeroProps) {
                         <SmartSearchBar />
                     </div>
                     <Link
-                        to="/discover"
+                        to="/discover?view=map"
                         title={isZh ? '地图发现' : 'Map Discovery'}
                         className="shrink-0 w-10 h-10 rounded-xl bg-white/90 border border-slate-200/80 flex items-center justify-center text-slate-600 hover:bg-primary hover:text-white hover:border-primary transition-all shadow-3xs"
                     >

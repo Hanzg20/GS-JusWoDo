@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMap, useMapEvents } from 'react-leaflet';
 import { Button } from '@/components/ui/button';
 import { Search } from 'lucide-react';
@@ -6,30 +6,58 @@ import { useConfigStore } from '@/stores/configStore';
 import L from 'leaflet';
 
 interface MapControllerProps {
-    onSearchArea: (map: L.Map) => void;
+    /** Fits the map to these whenever fitKey changes. */
+    points: [number, number][];
+    fitKey: string;
+    onSearchArea: (bounds: L.LatLngBounds) => void;
 }
 
-export function MapController({ onSearchArea }: MapControllerProps) {
+export function MapController({ points, fitKey, onSearchArea }: MapControllerProps) {
     const map = useMap();
     const [moved, setMoved] = useState(false);
+    const [hasPopup, setHasPopup] = useState(false); // the button would cover it
+    const isFitting = useRef(false); // our own zoom isn't the visitor moving the map
     const { language } = useConfigStore();
 
     useMapEvents({
-        moveend: () => setMoved(true),
-        zoomend: () => setMoved(true),
+        popupopen: () => setHasPopup(true),
+        popupclose: () => setHasPopup(false),
+        dragend: () => setMoved(true),
+        zoomend: () => { if (!isFitting.current) setMoved(true); },
     });
 
+    useEffect(() => {
+        isFitting.current = true;
+        map.invalidateSize({ animate: false });
+        if (points.length > 0) {
+            map.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 14, animate: false });
+        }
+        isFitting.current = false;
+        setMoved(false);
+        // Only for a new set of results: narrowing the list to an area must
+        // not move the map the visitor just positioned.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [map, fitKey]);
+
+    // The map's column changes size with the window.
+    useEffect(() => {
+        const observer = new ResizeObserver(() => map.invalidateSize({ animate: false }));
+        observer.observe(map.getContainer());
+        return () => observer.disconnect();
+    }, [map]);
+
     return (
-        <div className="absolute bottom-10 left-0 right-0 z-[1000] flex justify-center pointer-events-none">
-            {moved && (
+        <div className="absolute top-4 left-0 right-0 z-[1000] flex justify-center pointer-events-none">
+            {moved && !hasPopup && (
                 <Button
-                    className="rounded-full shadow-2xl pointer-events-auto bg-primary text-primary-foreground hover:scale-105 transition-transform gap-2 px-6 h-12 text-base font-bold animate-in fade-in slide-in-from-bottom-4"
+                    size="sm"
+                    className="rounded-full shadow-lg pointer-events-auto gap-2 px-4 font-bold animate-in fade-in"
                     onClick={() => {
-                        onSearchArea(map);
+                        onSearchArea(map.getBounds());
                         setMoved(false);
                     }}
                 >
-                    <Search className="w-5 h-5" />
+                    <Search className="w-4 h-4" />
                     {language === 'zh' ? '搜索此区域' : 'Search this area'}
                 </Button>
             )}
