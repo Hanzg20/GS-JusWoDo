@@ -17,6 +17,7 @@ export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: num
     const { refCodes, language } = useConfigStore();
     const [isFavorited, setIsFavorited] = useState(false);
     const [imageLoaded, setImageLoaded] = useState(false);
+    const [failedAvatar, setFailedAvatar] = useState<string>();
 
     const provider = getProviderById(item.providerId);
     const items = listingItems.filter(li => li.masterId === item.id);
@@ -156,6 +157,17 @@ export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: num
 
     const typeConfig = getTypeConfig();
 
+    // Services are about who does the work, so their cover carries the
+    // provider's avatar. Not on goods (it would cover the item), and not for
+    // generated placeholder avatars.
+    const isService = item.type === 'SERVICE' || item.type === 'CONSULTATION';
+    const coverAvatar = isService && provider?.avatar
+        && !provider.avatar.includes('dicebear.com') && provider.avatar !== failedAvatar
+        ? provider.avatar
+        : undefined;
+    // Bottom-left badges sit beside the avatar instead of under it.
+    const bottomBadgeLeft = coverAvatar ? 'left-20' : 'left-3';
+
     return (
         <Link to={`/service/${item.id}`} className="group block h-full">
             <motion.div
@@ -239,13 +251,31 @@ export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: num
                         <Heart className={`w-4 h-4 transition-all ${isFavorited ? 'fill-red-500 text-red-500' : 'text-muted-foreground'}`} />
                     </button>
 
+                    {/* Provider avatar: champagne-gold ring, white inset. The
+                        provider row below has the name and link. */}
+                    {coverAvatar && (
+                        <div
+                            aria-hidden="true"
+                            data-cover-avatar
+                            className="absolute bottom-2.5 left-2.5 w-14 h-14 rounded-full p-[1.5px] bg-gradient-to-br from-[#f3e3bd] via-[#c6a15b] to-[#ecd9ab] shadow-[0_4px_14px_rgba(60,42,12,0.28)] pointer-events-none"
+                        >
+                            <img
+                                src={thumbUrl(coverAvatar, 160)}
+                                alt=""
+                                loading="lazy"
+                                onError={() => setFailedAvatar(coverAvatar)}
+                                className="w-full h-full rounded-full object-cover bg-white border-2 border-white"
+                            />
+                        </div>
+                    )}
+
                     {/* AI Similarity Badge - 优先级最高 */}
                     {item.similarity !== undefined && item.similarity > 0.75 && (
                         <motion.div
                             initial={{ scale: 0.8, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
                             transition={{ delay: 0.3 }}
-                            className="absolute bottom-3 left-3 bg-gradient-to-r from-primary to-primary/80 text-white px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 shadow-lg backdrop-blur-sm"
+                            className={`absolute bottom-3 ${bottomBadgeLeft} bg-gradient-to-r from-primary to-primary/80 text-white px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 shadow-lg backdrop-blur-sm`}
                         >
                             <Sparkles className="w-3 h-3 animate-pulse" />
                             {language === 'zh' ? '高度匹配' : 'High Match'}
@@ -258,7 +288,7 @@ export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: num
                     {/* Trending indicator — requires real reviews, not just the
                         rating:5 default every new listing starts with */}
                     {item.rating > 4.5 && item.reviewCount > 0 && (!item.similarity || item.similarity <= 0.75) && (
-                        <div className="absolute bottom-3 left-3 bg-orange-500/95 text-white px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 shadow-lg backdrop-blur-sm">
+                        <div className={`absolute bottom-3 ${bottomBadgeLeft} bg-orange-500/95 text-white px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 shadow-lg backdrop-blur-sm`}>
                             <TrendingUp className="w-3 h-3" />
                             {language === 'zh' ? '热门' : 'Hot'}
                         </div>
