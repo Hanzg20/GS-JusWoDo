@@ -134,17 +134,20 @@ export const useListingStore = create<ListingState>((set, get) => ({
             // 1. Update Master
             const updatedMaster = await masterRepo.update(id, listingData);
 
-            // 2. Update Items (Simplified for pilot: replace all items if itemsData is provided)
-            let updatedItems = [];
+            // 2. Update Items. Existing ones are updated in place so they keep
+            // their id; removed ones are only deleted once the rest is saved.
+            let updatedItems: ListingItem[] = [];
             if (itemsData && itemsData.length > 0) {
-                // Get existing items
-                const existingItems = await itemRepo.getByMaster(id);
-                // Delete old items
-                await Promise.all(existingItems.map(item => itemRepo.delete(item.id)));
-                // Insert new items
-                updatedItems = await Promise.all(
-                    itemsData.map(item => itemRepo.create({ ...(item as any), masterId: id }))
-                );
+                const existingIds = (await itemRepo.getByMaster(id)).map(item => item.id);
+                updatedItems = await Promise.all(itemsData.map(item =>
+                    item.id && existingIds.includes(item.id)
+                        ? itemRepo.update(item.id, { ...item, masterId: id })
+                        : itemRepo.create({ ...(item as any), masterId: id })
+                ));
+                const keptIds = itemsData.map(item => item.id);
+                await Promise.all(existingIds
+                    .filter(itemId => !keptIds.includes(itemId))
+                    .map(itemId => itemRepo.delete(itemId)));
             }
 
             // 3. Update local state

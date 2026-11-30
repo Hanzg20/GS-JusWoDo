@@ -20,6 +20,8 @@ import { checkGrokContentSafety } from "@/lib/grokContentModeration";
 import { setPostLoginRedirect } from "@/utils/postLoginRedirect";
 import { promptLogin } from "@/components/common/LoginRequired";
 import { htmlToPlainText } from "@/lib/htmlText";
+import { ListingItem, ListingMaster } from "@/types/domain";
+import { ItemDraft, buildItemUpdates, buildMasterUpdate, toFormData } from "@/lib/listingEdit";
 
 // Every config's 'location' field type (LocationPicker) stores an object
 // ({lat, lng, address, ...}), not a plain string — under different field
@@ -35,7 +37,7 @@ const Publish = () => {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const { currentUser, isLoading: isAuthLoading } = useAuthStore();
-    const { createListing, updateListing, fetchListings, listings, listingItems } = useListingStore();
+    const { createListing, updateListing } = useListingStore();
     const { activeNodeId } = useCommunity();
     const { language } = useConfigStore();
 
@@ -44,6 +46,8 @@ const Publish = () => {
     const [isEditMode, setIsEditMode] = useState(!!editId);
     const [isLoadingData, setIsLoadingData] = useState(false);
     const [initialData, setInitialData] = useState<FormData>({});
+    // The listing being edited, as it was when loaded.
+    const [editing, setEditing] = useState<{ master: ListingMaster; items: ListingItem[] } | null>(null);
 
     // Steps: 1 = Category, 2 = Form, 3: Preview
     const [step, setStep] = useState(1);
@@ -172,12 +176,10 @@ const Publish = () => {
     const loadExistingListing = async (id: string) => {
         setIsLoadingData(true);
         try {
-            // Ensure listings are loaded
-            if (listings.length === 0) {
-                await fetchListings();
-            }
-
-            const master = useListingStore.getState().listings.find(l => l.id === id);
+            // Always the saved version — the store may hold an old copy, or
+            // another page's search results without this listing.
+            const { repositoryFactory } = await import('@/services/repositories/factory');
+            const master = await repositoryFactory.getListingRepository().getById(id);
             if (!master) {
                 toast.error(t.listingNotFound);
                 navigate('/publish');
@@ -185,33 +187,11 @@ const Publish = () => {
             }
 
             // Fetch items for this master
-            const { repositoryFactory } = await import('@/services/repositories/factory');
-            const itemRepo = repositoryFactory.getListingItemRepository();
-            const items = await itemRepo.getByMaster(id);
-            const firstItem = items[0];
+            const items = await repositoryFactory.getListingItemRepository().getByMaster(id);
 
-            // 🛠️ Map Items to SKU format for the editor
-            const skus = items.map(item => ({
-                id: item.id,
-                name: item.nameZh || item.nameEn,
-                price: item.pricing.price.amount / 100,
-                stock: item.attributes?.stock || 0, // Read from attributes
-                description: item.descriptionZh || item.descriptionEn
-            }));
-
+            setEditing({ master, items });
             setSelectedCategory(master.type);
-            setInitialData({
-                title: master.titleZh || master.titleEn,
-                description: master.descriptionZh || master.descriptionEn,
-                images: master.images,
-                price: firstItem ? (firstItem.pricing.price.amount / 100).toString() : "0",
-                stock: firstItem ? (firstItem.attributes?.stock || 0).toString() : "0",
-                pickupLocation: master.location?.fullAddress || "",
-                _originalNodeId: master.nodeId,
-                skus: skus, // Pass the full list to the SKU editor if the field exists in config
-                // Flatten other attributes if any
-                ...firstItem?.attributes
-            });
+            setInitialData(toFormData(master, items));
             setStep(2);
         } catch (err) {
             console.error("Failed to load listing for edit:", err);
@@ -266,7 +246,7 @@ const Publish = () => {
                 }));
             }
             setStep(2);
-        } else if (step === 2) {
+        } else if (step === 2 && !isEditMode) {
             setStep(1);
             setSelectedCategory(null);
         } else {
@@ -287,6 +267,11 @@ const Publish = () => {
         }
         if (!previewData) {
             toast.error(t.missingPreviewData);
+            return;
+        }
+        // Never save over a listing that didn't load.
+        if (editId && editing?.master.id !== editId) {
+            toast.error(t.loadFailed);
             return;
         }
 
@@ -350,13 +335,9 @@ const Publish = () => {
                 mediaUrl: formData.mediaUrl as string || undefined,
                 type: selectedCategory as any,
                 categoryId: null, // Set to null to avoid FK constraint; type field is sufficient
-                // On edit, keep the listing's existing node rather than
-                // whatever community the editor's browser happens to be
-                // viewing right now — activeNodeId is only the right choice
-                // for a brand-new listing. Without this, re-saving a listing
-                // silently reassigns it to a different neighborhood (and its
-                // stale lat/lng no longer matches), breaking distance display.
-                nodeId: (isEditMode && formData._originalNodeId) || writeNodeId(activeNodeId),
+                // Only for a new listing. An edit keeps its own node, or none
+                // if it's citywide (see buildMasterUpdate).
+                nodeId: writeNodeId(activeNodeId),
                 status: 'PUBLISHED',
                 location: {
                     fullAddress: locationAddress,
@@ -380,26 +361,28 @@ const Publish = () => {
 
             let finalItems: any[] = [];
 
-            if (formData.skus && Array.isArray(formData.skus) && formData.skus.length > 0) {
-                finalItems = formData.skus.map((sku: any) => ({
-                    masterId: '',
-                    nameZh: sku.name || '默认规格',
-                    nameEn: sku.name || 'Default',
-                    descriptionZh: sku.description || description,
-                    descriptionEn: sku.description || description,
-                    status: 'AVAILABLE' as const,
-                    pricing: {
-                        model: (formData.pricingMode as any) || 'FIXED',
-                        price: {
-                            amount: Math.round((sku.price || 0) * 100),
-                            currency: 'CAD',
-                            formatted: `$${(sku.price || 0).toFixed(2)}`
-                        },
-                        unit: 'item'
+            const skuToItem = (sku: any): ItemDraft => ({
+                masterId: editing?.master.id || '',
+                nameZh: sku.name || '默认规格',
+                nameEn: sku.name || 'Default',
+                descriptionZh: sku.description || description,
+                descriptionEn: sku.description || description,
+                status: 'AVAILABLE' as const,
+                pricing: {
+                    model: (formData.pricingMode as any) || 'FIXED',
+                    price: {
+                        amount: Math.round((sku.price || 0) * 100),
+                        currency: 'CAD',
+                        formatted: `$${(sku.price || 0).toFixed(2)}`
                     },
-                    attributes: { stock: parseInt(sku.stock) || 0 },
-                    images: images || []
-                }));
+                    unit: 'item'
+                },
+                attributes: { stock: parseInt(sku.stock) || 0 },
+                images: images || []
+            });
+
+            if (formData.skus && Array.isArray(formData.skus) && formData.skus.length > 0) {
+                finalItems = formData.skus.map(skuToItem);
             } else {
                 const price = selectedCategory === 'FREE_GIVEAWAY' ? 0 : (parseFloat(formData.price as string) || 0);
                 finalItems = [{
@@ -437,8 +420,17 @@ const Publish = () => {
             (masterData as any).metadata = metadata;
 
             let publishedId = editId;
-            if (isEditMode && editId) {
-                await updateListing(editId, masterData, finalItems);
+            let needsTranslation = true;
+            if (editing && editId) {
+                const { master, items } = editing;
+                const masterUpdate = buildMasterUpdate(master, items, formData, masterData.location);
+                needsTranslation = 'titleZh' in masterUpdate || 'descriptionZh' in masterUpdate;
+                await updateListing(
+                    editId,
+                    masterUpdate,
+                    // A listing with no items yet gets the new ones.
+                    items.length > 0 ? buildItemUpdates(master, items, formData, skuToItem) : finalItems
+                );
                 toast.success(t.editSuccess);
             } else {
                 const newListing = await createListing(masterData, finalItems);
@@ -452,7 +444,7 @@ const Publish = () => {
             // Fire-and-forget: backfill the other language via translate-listing.
             // Never block/fail the publish flow on this — see Publish.tsx's
             // titleZh/titleEn comment above for why translation is needed at all.
-            if (publishedId) {
+            if (publishedId && needsTranslation) {
                 supabase.functions.invoke('translate-listing', { body: { masterId: publishedId } })
                     .catch(err => console.warn('translate-listing invoke failed:', err));
             }
@@ -535,7 +527,10 @@ const Publish = () => {
         // provider field set (bulk supply/inventory), not the simplified one
         // getFieldsForType always returns for GOODS now that the picker below
         // never distinguishes buyer/provider for it.
-        const isProGoods = selectedCategory === 'GOODS' && searchParams.get('pro') === '1' && isProvider;
+        // An edit follows the listing itself, since its link has no ?pro=1.
+        const isProGoods = selectedCategory === 'GOODS' && (editing
+            ? editing.master.attributes?.goodsTier === 'PRODUCT'
+            : searchParams.get('pro') === '1' && isProvider);
         const config = isProGoods
             ? getProviderGoodsFields(language)
             : getFieldsForType(selectedCategory as ListingType, !!isProvider, language);
