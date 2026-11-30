@@ -39,10 +39,12 @@ export const SERVICE_AREA_RADIUS_METERS = 60000;
 
 interface ConfigState {
     activeNodeId: string; // The selected Pilot Node (e.g. NODE_LEES)
+    nodeSyncedFor: string; // Profile neighborhood last applied, so it doesn't undo the visitor's own choice
     refCodes: RefCode[];
     language: 'en' | 'zh';
     isLanguageAutoDetected: boolean; // Track if language was auto-detected
     setActiveNode: (nodeId: string) => void;
+    syncProfileNode: (userId: string, nodeId: string) => void;
     setRefCodes: (codes: RefCode[]) => void;
     setLanguage: (lang: 'en' | 'zh') => void;
     initializeLanguage: () => void;
@@ -91,10 +93,15 @@ export const useConfigStore = create<ConfigState>()(
     persist(
         (set, get) => ({
             activeNodeId: NODE_ALL, // Launch default — see NODE_ALL above
+            nodeSyncedFor: '',
             refCodes: [],
             language: 'en', // Default language (will be auto-detected on first run)
             isLanguageAutoDetected: false,
             setActiveNode: (nodeId) => set({ activeNodeId: nodeId }),
+            syncProfileNode: (userId, nodeId) => {
+                const marker = `${userId}:${nodeId}`;
+                if (get().nodeSyncedFor !== marker) set({ activeNodeId: nodeId, nodeSyncedFor: marker });
+            },
             // "聊家常" reads as social chat to Mini Program review (社交 category
             // we don't hold), so the Mini Program shows a help/Q&A-framed pillar
             // name instead. Done here so every place that renders it agrees.
@@ -122,6 +129,7 @@ export const useConfigStore = create<ConfigState>()(
             partialize: (state) => ({
                 language: state.language,
                 activeNodeId: state.activeNodeId,
+                nodeSyncedFor: state.nodeSyncedFor,
                 isLanguageAutoDetected: state.isLanguageAutoDetected,
             }), // Persist language and location choice
         }

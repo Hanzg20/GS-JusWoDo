@@ -23,12 +23,19 @@ interface ListingState {
 
 import { repositoryFactory } from '@/services/repositories/factory';
 
+// Only the newest load may fill `listings`: a slower, older response (e.g.
+// from before the neighborhood changed) must not replace it.
+let latestLoad = 0;
+
 export const useListingStore = create<ListingState>((set, get) => ({
     listings: [],
     listingItems: [],
     isLoading: false,
     error: null,
-    setListings: (listings) => set({ listings }),
+    setListings: (listings) => {
+        latestLoad++;
+        set({ listings, isLoading: false });
+    },
     setListingItems: (listingItems) => set({ listingItems }),
     addListing: (listing, items) => set((state) => ({
         listings: [listing, ...state.listings],
@@ -204,13 +211,14 @@ export const useListingStore = create<ListingState>((set, get) => ({
         }
     },
     searchListings: async (options) => {
+        const load = ++latestLoad;
         set({ isLoading: true, error: null });
         try {
             const repo = repositoryFactory.getListingRepository();
             const listings = await repo.search(options);
-            set({ listings, isLoading: false });
+            if (load === latestLoad) set({ listings, isLoading: false });
         } catch (err: any) {
-            set({ error: err.message, isLoading: false });
+            if (load === latestLoad) set({ error: err.message, isLoading: false });
         }
     },
     loadMoreListings: async (options) => {

@@ -220,14 +220,16 @@ const CategoryListing = () => {
         searchListings({
             query: query || undefined,
             isSemantic: isSmartSearch && !!query,
-            nodeId: browseNodeId(currentUser?.nodeId || activeNodeId),
+            // What the header picker shows. It already starts on the profile's
+            // neighborhood (CommunityContext), and must be changeable.
+            nodeId: browseNodeId(activeNodeId),
             categoryId: selectedCategoryId,
             type: resolvedType,
             goodsTier,
             // 'distance' is sorted client-side below; the server just needs an order.
             sortBy: sortBy === 'distance' ? 'newest' : sortBy
         });
-    }, [type, query, isSmartSearch, selectedCategoryId, sortBy, currentUser?.nodeId, activeNodeId]);
+    }, [type, query, isSmartSearch, selectedCategoryId, sortBy, activeNodeId]);
 
     const getPageTitle = (type: string | undefined) => {
         // ... (unchanged)

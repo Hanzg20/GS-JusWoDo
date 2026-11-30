@@ -10,6 +10,9 @@ import { isWeChatMiniProgramWebview } from '@/lib/wechatShare';
 const isHiddenHere = (row: { attributes?: { hideInMiniProgram?: boolean } | null } | null) =>
     row?.attributes?.hideInMiniProgram === true && isWeChatMiniProgramWebview();
 
+// A listing with no neighborhood serves all of Ottawa, so it shows in every one.
+const inNodeOrCitywide = (nodeId: string) => `node_id.eq.${nodeId},node_id.is.null`;
+
 export class SupabaseListingRepository implements IListingRepository {
     private mapFromDb(row: any): ListingMaster {
         return {
@@ -118,7 +121,7 @@ export class SupabaseListingRepository implements IListingRepository {
             .eq('status', 'PUBLISHED')
             .order('created_at', { ascending: false });
 
-        if (nodeId) qb = qb.eq('node_id', nodeId);
+        if (nodeId) qb = qb.or(inNodeOrCitywide(nodeId));
 
         const { data, error } = await qb;
         if (error) throw error;
@@ -173,9 +176,10 @@ export class SupabaseListingRepository implements IListingRepository {
             const { data, error } = await supabase.rpc('match_listings', {
                 query_embedding: embeddingData.embedding,
                 match_threshold: 0.3,
-                match_count: matchCount,
-                p_offset: matchOffset,
-                filter_node_id: options.nodeId,
+                // filter_node_id would drop citywide listings, so the
+                // neighborhood is applied below, to a wider set of matches.
+                match_count: options.nodeId ? 200 : matchCount,
+                p_offset: options.nodeId ? 0 : matchOffset,
                 filter_category_id: options.categoryId,
                 filter_type: options.type,
                 p_lat: options.lat,
@@ -183,7 +187,12 @@ export class SupabaseListingRepository implements IListingRepository {
             });
 
             if (error) throw error;
-            return (data || []).filter(row => !isHiddenHere(row)).map(this.mapFromDb);
+            const rows = (data || []).filter(row => !isHiddenHere(row));
+            if (!options.nodeId) return rows.map(this.mapFromDb);
+            return rows
+                .filter(row => !row.node_id || row.node_id === options.nodeId)
+                .slice(matchOffset, matchOffset + matchCount)
+                .map(this.mapFromDb);
         } else if (options.lat !== undefined && options.lng !== undefined && options.radius !== undefined) {
             // Geographic radius search using PostGIS RPC
             const { data, error } = await supabase.rpc('match_listings_by_radius', {
@@ -220,7 +229,7 @@ export class SupabaseListingRepository implements IListingRepository {
                 });
             }
 
-            if (options.nodeId) qb = qb.eq('node_id', options.nodeId);
+            if (options.nodeId) qb = qb.or(inNodeOrCitywide(options.nodeId));
 
             if (options.categoryId) {
                 if (options.categoryId.endsWith('0000')) {

@@ -52,20 +52,22 @@ const Index = () => {
 
   // Load listings for current node
   useEffect(() => {
+    let isCurrent = true; // false once the neighborhood changes or the visitor leaves
     const loadNodeListings = async () => {
       setIsLoading(true);
       try {
         const listingRepo = repositoryFactory.getListingRepository();
         const nodeListings = await listingRepo.getByNode(browseNodeId(activeNodeId));
-        setListings(nodeListings);
+        if (isCurrent) setListings(nodeListings);
       } catch (error) {
         console.error('Failed to load node listings:', error);
       } finally {
-        setIsLoading(false);
+        if (isCurrent) setIsLoading(false);
       }
     };
 
     loadNodeListings();
+    return () => { isCurrent = false; };
   }, [activeNodeId, setListings]);
 
   // 综合排序 ("comprehensive" ranking, the standard Chinese e-commerce

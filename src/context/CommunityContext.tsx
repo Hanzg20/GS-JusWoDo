@@ -13,7 +13,7 @@ interface CommunityContextType {
 const CommunityContext = createContext<CommunityContextType | undefined>(undefined);
 
 export const CommunityProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-    const { activeNodeId, setActiveNode, setRefCodes } = useConfigStore();
+    const { activeNodeId, setActiveNode, syncProfileNode, setRefCodes } = useConfigStore();
     const { setProviders } = useProviderStore();
     const [isLoading, setIsLoading] = React.useState(true);
 
@@ -49,12 +49,13 @@ export const CommunityProvider: React.FC<{ children: ReactNode }> = ({ children 
             .catch(error => console.error('Failed to load providers:', error));
     }, [setProviders]);
 
-    // Sync active node with user profile on login
+    // Start on the profile's neighborhood at login or when it changes, not on
+    // every reload: that kept undoing the visitor's own choice.
     useEffect(() => {
         if (currentUser?.nodeId) {
-            setActiveNode(currentUser.nodeId);
+            syncProfileNode(currentUser.id, currentUser.nodeId);
         }
-    }, [currentUser, setActiveNode]);
+    }, [currentUser?.id, currentUser?.nodeId, syncProfileNode]);
 
     return (
         <CommunityContext.Provider value={{ activeNodeId, setActiveNode, isLoading }}>
