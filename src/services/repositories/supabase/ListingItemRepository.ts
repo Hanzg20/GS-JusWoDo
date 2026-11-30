@@ -73,15 +73,20 @@ export class SupabaseListingItemRepository implements IListingItemRepository {
     // page of cards instead of N (or the items just never loading at all,
     // which is what card price displays were silently falling back on).
     async getByMasters(masterIds: string[]): Promise<ListingItem[]> {
-        if (masterIds.length === 0) return [];
-        const { data, error } = await supabase
+        // The ids go in the URL, which has a length limit.
+        const batches: string[][] = [];
+        for (let i = 0; i < masterIds.length; i += 100) batches.push(masterIds.slice(i, i + 100));
+
+        const results = await Promise.all(batches.map(ids => supabase
             .from('listing_items')
             .select('*')
-            .in('master_id', masterIds)
-            .order('sort_order', { ascending: true });
+            .in('master_id', ids)
+            .order('sort_order', { ascending: true })));
 
-        if (error) throw error;
-        return (data || []).map(this.mapFromDb);
+        return results.flatMap(({ data, error }) => {
+            if (error) throw error;
+            return (data || []).map(this.mapFromDb);
+        });
     }
 
     async getById(id: string): Promise<ListingItem | null> {

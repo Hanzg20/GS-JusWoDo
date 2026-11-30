@@ -25,7 +25,7 @@ const chineseWords = (query: string) =>
     }))];
 
 // Chinese matches are filtered and paged in the browser, up to this many.
-const MAX_CHINESE_MATCHES = 500;
+const MAX_CHINESE_MATCHES = 1000;
 
 export class SupabaseListingRepository implements IListingRepository {
     private mapFromDb(row: any): ListingMaster {

@@ -18,6 +18,12 @@ import { MASCOT_BY_TYPE } from "@/config/mascots";
 
 type SortBy = 'newest' | 'rating' | 'reviews' | 'distance';
 
+// Everything that matches is loaded at once: the result count, the industry
+// tabs and "Closest to Me" all need the full set. 1000 is also the most
+// Supabase returns per request. Cards are then shown a page at a time.
+const MAX_RESULTS = 1000;
+const PAGE_SIZE = 48;
+
 // Products and Rentals lost their own homepage pillar tile in the
 // 2026-09-14 3-pillar consolidation (folded into Services and Secondhand
 // respectively — see jwd_three_pillars memory) but their /category/:type
@@ -52,6 +58,7 @@ const CategoryListing = () => {
     const { refCodes, language, activeNodeId } = useConfigStore();
     const [isSmartSearch, setIsSmartSearch] = useState(true);
     const [showFilters, setShowFilters] = useState(false);
+    const [shownCount, setShownCount] = useState(PAGE_SIZE);
     // Deep-link support: a link (e.g. the search bar's category dropdown)
     // can jump straight to a specific industry or category via
     // ?industryId=/?categoryId=, not just land on the pillar page and make
@@ -227,9 +234,15 @@ const CategoryListing = () => {
             type: resolvedType,
             goodsTier,
             // 'distance' is sorted client-side below; the server just needs an order.
-            sortBy: sortBy === 'distance' ? 'newest' : sortBy
+            sortBy: sortBy === 'distance' ? 'newest' : sortBy,
+            limit: MAX_RESULTS
         });
     }, [type, query, isSmartSearch, selectedCategoryId, sortBy, activeNodeId]);
+
+    // Back to the first page for a new set of results.
+    useEffect(() => {
+        setShownCount(PAGE_SIZE);
+    }, [type, query, isSmartSearch, selectedIndustryId, selectedCategoryId, sortBy, activeNodeId]);
 
     const getPageTitle = (type: string | undefined) => {
         // ... (unchanged)
@@ -423,11 +436,26 @@ const CategoryListing = () => {
                         <Button className="btn-action rounded-full px-10">Verify Now</Button>
                     </div>
                 ) : visibleListings.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                        {visibleListings.map(item => (
-                            <ListingCard key={item.id} item={item} />
-                        ))}
-                    </div>
+                    <>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                            {visibleListings.slice(0, shownCount).map(item => (
+                                <ListingCard key={item.id} item={item} />
+                            ))}
+                        </div>
+                        {visibleListings.length > shownCount && (
+                            <div className="flex justify-center pt-8">
+                                <Button
+                                    variant="outline"
+                                    className="rounded-full px-8"
+                                    onClick={() => setShownCount(count => count + PAGE_SIZE)}
+                                >
+                                    {language === 'zh'
+                                        ? `显示更多（还有 ${visibleListings.length - shownCount} 个）`
+                                        : `Show more (${visibleListings.length - shownCount} left)`}
+                                </Button>
+                            </div>
+                        )}
+                    </>
                 ) : (
                     (() => {
                         const mascot = MASCOT_BY_TYPE[type?.toLowerCase() as keyof typeof MASCOT_BY_TYPE];
