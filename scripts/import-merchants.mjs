@@ -6,6 +6,7 @@
  *
  *   node scripts/import-merchants.mjs <folder>                preview (writes nothing)
  *   node scripts/import-merchants.mjs <folder> --apply        import and publish
+ *   node scripts/import-merchants.mjs <folder> --covers        switch live listings to the folder's new images
  *   node scripts/import-merchants.mjs <folder> --hide s12     take one merchant offline
  *   node scripts/import-merchants.mjs <folder> --hide all     take every imported merchant offline
  *
@@ -33,8 +34,8 @@ const isTest = /^http:\/\/127\.0\.0\.1:\d+$/.test(URL);
 if (process.env.JWD_IMPORT_TEST_URL && !isTest) throw new Error('JWD_IMPORT_TEST_URL must be a local test server');
 
 const [folder, mode = '--preview', hideKey] = process.argv.slice(2);
-if (!folder || !['--preview', '--apply', '--hide'].includes(mode) || (mode === '--hide' && !hideKey)) {
-    console.error('用法：node scripts/import-merchants.mjs <资料文件夹> [--apply | --hide <编号|all>]');
+if (!folder || !['--preview', '--apply', '--covers', '--hide'].includes(mode) || (mode === '--hide' && !hideKey)) {
+    console.error('用法：node scripts/import-merchants.mjs <资料文件夹> [--apply | --covers | --hide <编号|all>]');
     process.exit(1);
 }
 
@@ -142,6 +143,53 @@ const plan = async () => {
     return { todo, skipped, missingCategories: categories.filter(c => !refs.has(c.code_id)) };
 };
 
+/**
+ * Switches listings from `previous_images` to `images`. Skips any listing
+ * whose images aren't the imported ones (the merchant changed them). New
+ * covers have new file names, so no cached old image is shown.
+ */
+const updateCovers = async () => {
+    const project = await must('核对项目', db.from('provider_profiles').select('id').eq('id', '79c4bfa8-0161-4c7e-9a3c-28683d6494d1'));
+    if (project.length !== 1) throw new Error('这不是渥帮的数据库，或者密钥没有权限，已停止');
+
+    const changed = merchants.filter(m => m.previous_images);
+    const listings = await must('读取服务', db.from('listing_masters').select('id, images').in('id', changed.map(m => ids(m).listing)));
+    const items = await must('读取报价项', db.from('listing_items').select('id, images').in('id', changed.map(m => ids(m).item)));
+    const urlOf = (file) => db.storage.from('listing-media').getPublicUrl(`merchants/${file}`).data.publicUrl;
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+    const todo = [];
+    for (const m of changed) {
+        const before = m.previous_images.map(urlOf), after = m.images.map(urlOf);
+        const listing = listings.find(l => l.id === ids(m).listing);
+        if (!listing) console.log(`  跳过 ${m.name_zh}：还没导入`);
+        else if (same(listing.images, after)) console.log(`  跳过 ${m.name_zh}：已经是新封面`);
+        else if (!same(listing.images, before)) console.log(`  跳过 ${m.name_zh}：图片已被修改过，保留现有图片`);
+        else todo.push({ m, before, after });
+    }
+
+    console.log(`
+将更新 ${todo.length} 家的封面`);
+    // Every image must be reachable before any listing points to it.
+    for (const { m, after } of todo) {
+        for (const file of m.images.filter(f => !m.previous_images.includes(f))) await uploadPublic('listing-media', `merchants/${file}`, file);
+        for (const url of after) {
+            const res = await fetch(url, { method: 'HEAD' });
+            if (!res.ok) throw new Error(`${m.name_zh}：图片打不开（${res.status}），没有更新任何服务`);
+        }
+    }
+    for (const { m, before, after } of todo) {
+        // The listing goes last: a re-run uses it to tell whether this merchant is done.
+        if (same(items.find(i => i.id === ids(m).item)?.images, before)) {
+            await must(`更新报价项 ${m.name_zh}`, db.from('listing_items').update({ images: after }).eq('id', ids(m).item).select('id'));
+        }
+        const done = await must(`更新封面 ${m.name_zh}`, db.from('listing_masters').update({ images: after }).eq('id', ids(m).listing).select('id'));
+        if (done.length !== 1) throw new Error(`${m.name_zh}：封面更新失败`);
+        console.log(`  ✓ ${m.name_zh}`);
+    }
+    console.log(`已更新 ${todo.length} 家的封面`);
+};
+
 const importHidden = async ({ m, user }) => {
     const { provider, listing, item } = ids(m);
     const account = user || (await must(`创建账号 ${m.name_zh}`, db.auth.admin.createUser({
@@ -231,6 +279,8 @@ const publish = async ({ m }) => {
 try {
     if (mode === '--hide') {
         await hide();
+    } else if (mode === '--covers') {
+        await updateCovers();
     } else {
         const { todo, skipped, missingCategories } = await plan();
         console.log(`\n将导入 ${todo.length} 家，跳过 ${skipped.length} 家，新增 ${missingCategories.length} 个分类`);
@@ -262,6 +312,6 @@ try {
     }
 } catch (error) {
     console.error(`\n已停止：${error.message}`);
-    if (mode === '--apply') console.error('问题解决后可以用同一条命令重新运行，会接着处理没完成的商家。');
+    if (mode === '--apply' || mode === '--covers') console.error('问题解决后可以用同一条命令重新运行，会接着处理没完成的商家。');
     process.exitCode = 1;
 }
