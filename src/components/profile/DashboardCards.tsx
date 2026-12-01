@@ -19,7 +19,7 @@ export function DashboardCards({ currentUser, isProvider }: DashboardCardsProps)
         proHub: language === 'zh' ? '工作台' : 'Pro Hub',
         viewStats: language === 'zh' ? '查看数据' : 'View Stats',
         becomePro: language === 'zh' ? '成为服务商' : 'Become a Pro',
-        verifyNow: language === 'zh' ? '去认证' : 'Verify Now',
+        verifyNow: language === 'zh' ? '立即加入' : 'Get Started',
         earnBeans: language === 'zh' ? '赚取金豆' : 'Earn Beans',
         comingSoon: language === 'zh' ? '即将上线' : 'Coming Soon',
     };

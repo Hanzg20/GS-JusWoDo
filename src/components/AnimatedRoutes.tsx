@@ -41,7 +41,6 @@ const Addresses = lazy(() => import("../pages/Addresses"));
 const QuickScanCheckout = lazy(() => import("../pages/QuickScanCheckout"));
 const PaymentSuccess = lazy(() => import("../pages/PaymentSuccess"));
 const MapDiscovery = lazy(() => import("../pages/MapDiscovery"));
-const Verification = lazy(() => import("../pages/Verification"));
 const Notifications = lazy(() => import("../pages/Notifications"));
 const HelpCenter = lazy(() => import("../pages/HelpCenter"));
 const NotFound = lazy(() => import("../pages/NotFound"));
@@ -106,7 +105,7 @@ export const AnimatedRoutes = () => {
                     <Route path="/contact" element={<PageTransition><Contact /></PageTransition>} />
                     <Route path="/legal/privacy" element={<PageTransition><Privacy /></PageTransition>} />
                     <Route path="/legal/terms" element={<PageTransition><Terms /></PageTransition>} />
-                    <Route path="/verification" element={<PageTransition><Verification /></PageTransition>} />
+                    <Route path="/verification" element={<Navigate to="/profile" replace />} />
                     <Route path="/favorites" element={<PageTransition><ComingSoon /></PageTransition>} />
                     <Route path="*" element={<PageTransition><NotFound /></PageTransition>} />
                 </Routes>

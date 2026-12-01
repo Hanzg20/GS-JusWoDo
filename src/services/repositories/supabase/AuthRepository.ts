@@ -2,25 +2,9 @@ import { supabase } from '@/lib/supabase';
 import { IAuthRepository } from '../interfaces';
 import { User } from '@/types/domain';
 import { compressImage } from '@/lib/compressImage';
+import { loadOwnProfile, toUser } from '@/lib/ownProfile';
 
 export class SupabaseAuthRepository implements IAuthRepository {
-    async login(email: string, password: string): Promise<User | null> {
-        const { data, error } = await supabase.auth.signInWithPassword({
-            email,
-            password
-        });
-
-        if (error) {
-            console.error('Login error:', error);
-            return null;
-        }
-
-        if (!data.user) return null;
-
-        // Fetch user profile
-        return this.getUserProfile(data.user.id);
-    }
-
     async signInWithOtp(email: string): Promise<void> {
         const { error } = await supabase.auth.signInWithOtp({
             email,
@@ -50,14 +34,6 @@ export class SupabaseAuthRepository implements IAuthRepository {
         if (error) throw error;
     }
 
-    async getCurrentUser(): Promise<User | null> {
-        const { data: { user } } = await supabase.auth.getUser();
-
-        if (!user) return null;
-
-        return this.getUserProfile(user.id);
-    }
-
     async signInWithGoogle(): Promise<void> {
         const { error } = await supabase.auth.signInWithOAuth({
             provider: 'google',
@@ -82,30 +58,6 @@ export class SupabaseAuthRepository implements IAuthRepository {
         if (error) throw error;
     }
 
-    async register(email: string, password: string, name: string, nodeId?: string): Promise<User | null> {
-        const { data, error } = await supabase.auth.signUp({
-            email,
-            password,
-            options: {
-                data: {
-                    name,
-                    node_id: nodeId
-                }
-            }
-        });
-
-        if (error) {
-            console.error('Registration error:', error);
-            return null;
-        }
-
-        if (!data.user) return null;
-
-        // Create user profile
-        const profile = await this.createUserProfile(data.user.id, email, name, nodeId);
-        return profile;
-    }
-
     async updateProfile(userId: string, data: Partial<User>): Promise<User> {
         const updateData: any = {};
         if (data.name) updateData.name = data.name;
@@ -124,9 +76,10 @@ export class SupabaseAuthRepository implements IAuthRepository {
             throw error;
         }
 
-        const updatedUser = await this.getUserProfile(userId);
-        if (!updatedUser) throw new Error('User not found after update');
-        return updatedUser;
+        const { data: profile, error: loadError } = await loadOwnProfile();
+        if (loadError) throw loadError;
+        if (!profile) throw new Error('User not found after update');
+        return toUser(profile);
     }
 
     async uploadAvatar(userId: string, original: File): Promise<string> {
@@ -149,84 +102,5 @@ export class SupabaseAuthRepository implements IAuthRepository {
             .getPublicUrl(fileName);
 
         return data.publicUrl;
-    }
-
-    private async getUserProfile(userId: string): Promise<User | null> {
-        const { data, error } = await supabase
-            .from('user_profiles')
-            .select(`
-        *,
-        user_roles (
-          role:roles (
-            name
-          )
-        )
-      `)
-            .eq('id', userId)
-            .single();
-
-        if (error) {
-            console.error('Error fetching user profile:', error);
-            return null;
-        }
-
-        if (!data) return null;
-
-        // Map roles
-        const roles = data.user_roles?.map((ur: any) => ur.role.name) || ['BUYER'];
-
-        return {
-            id: data.id,
-            email: data.email,
-            name: data.name,
-            avatar: data.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${data.id}`,
-            phone: data.phone,
-            bio: data.bio,
-            settings: data.settings,
-            roles: roles,
-            permissions: data.permissions || [],
-            joinedDate: data.created_at,
-            beansBalance: data.beans_balance || 0,
-            nodeId: data.node_id,
-            isVerifiedProvider: roles.includes('PROVIDER'),
-            providerProfileId: data.provider_profile_id,
-        };
-    }
-
-    private async createUserProfile(userId: string, email: string, name: string, nodeId?: string): Promise<User> {
-        const { data, error } = await supabase
-            .from('user_profiles')
-            .insert({
-                id: userId,
-                email,
-                name: name,
-                node_id: nodeId,
-                beans_balance: 100 // Welcome bonus
-            })
-            .select()
-            .single();
-
-        if (error) throw error;
-
-        // Assign default BUYER role
-        await supabase
-            .from('user_roles')
-            .insert({
-                user_id: userId,
-                role_id: 1 // Assuming BUYER role has id 1
-            });
-
-        return {
-            id: userId,
-            email,
-            name,
-            avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${userId}`,
-            roles: ['BUYER'],
-            permissions: ['VIEW_LISTINGS', 'POST_REVIEW'],
-            joinedDate: data.created_at,
-            beansBalance: 100,
-            nodeId,
-            isVerifiedProvider: false,
-        };
     }
 }

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Shield, Award, MapPin, Star, MessageCircle } from "lucide-react";
+import { FileText, Award, MapPin, Star, MessageCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import NavigationButton from "@/components/NavigationButton";
 import { cn } from "@/lib/utils";
@@ -23,8 +23,8 @@ export function ServiceProviderCard({ provider, master, distance, isInArea, onCh
     const t = {
         neighbor: language === 'zh' ? '邻居' : 'Neighbor',
         vouched: language === 'zh' ? '人担保' : 'Vouched',
-        verifiedInsurance: language === 'zh' ? '保险已验证' : 'Verified Insurance',
-        professionalLicense: language === 'zh' ? '专业执照' : 'Professional License',
+        insurance: language === 'zh' ? '保险（自行填写，未核实）' : 'Insurance (self-reported, not checked)',
+        professionalLicense: language === 'zh' ? '执照（自行填写，未核实）' : 'License (self-reported, not checked)',
         inArea: language === 'zh' ? '您在服务范围内' : 'In Service Area',
         outArea: language === 'zh' ? '超出服务范围' : 'Outside Service Area',
     };
@@ -41,9 +41,6 @@ export function ServiceProviderCard({ provider, master, distance, isInArea, onCh
                 <Link to={`/provider/${provider.id}`} className="relative group cursor-pointer block">
                     <div className="w-16 h-16 rounded-3xl overflow-hidden border-2 border-white shadow-card group-hover:shadow-lg transition-all">
                         <img src={provider.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${provider.id}`} alt="Provider" className="w-full h-full object-cover bg-muted" />
-                    </div>
-                    <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-primary rounded-xl flex items-center justify-center border-2 border-white shadow-sm">
-                        <Shield className="w-3 h-3 text-white" />
                     </div>
                 </Link>
                 <div className="flex-1 min-w-0">
@@ -115,10 +112,10 @@ export function ServiceProviderCard({ provider, master, distance, isInArea, onCh
                     {provider?.insuranceSummaryEn && (
                         <div className="flex items-start gap-3 p-4 rounded-3xl bg-emerald-50/40 border border-emerald-100/50 group hover:bg-emerald-50 transition-all duration-300">
                             <div className="w-10 h-10 rounded-2xl bg-emerald-100 flex items-center justify-center shrink-0 shadow-sm shadow-emerald-200/50">
-                                <Shield className="w-5 h-5 text-emerald-600" />
+                                <FileText className="w-5 h-5 text-emerald-600" />
                             </div>
                             <div>
-                                <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-0.5">{t.verifiedInsurance}</p>
+                                <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-0.5">{t.insurance}</p>
                                 <p className="text-sm font-bold text-emerald-900/80 leading-tight">{provider.insuranceSummaryEn}</p>
                             </div>
                         </div>

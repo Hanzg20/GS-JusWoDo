@@ -519,10 +519,14 @@ const CategoryListing = () => {
                             <SlidersHorizontal className="w-8 h-8 text-muted-foreground/30" />
                         </div>
                         <div>
-                            <h3 className="text-xl font-bold">Access Restricted</h3>
-                            <p className="text-muted-foreground mt-2 max-w-sm">Local tasks are only visible to verified neighbors. Please complete your profile verification to join.</p>
+                            <h3 className="text-xl font-bold">{language === 'zh' ? '任务在邻里圈' : 'Tasks are in Neighbors'}</h3>
+                            <p className="text-muted-foreground mt-2 max-w-sm">
+                                {language === 'zh' ? '到邻里圈查看邻居发布的求助和任务。' : 'See requests and tasks from neighbors there.'}
+                            </p>
                         </div>
-                        <Button className="btn-action rounded-full px-10">Verify Now</Button>
+                        <Button className="btn-action rounded-full px-10" onClick={() => navigate('/community')}>
+                            {language === 'zh' ? '去邻里圈' : 'Go to Neighbors'}
+                        </Button>
                     </div>
                 ) : visibleListings.length > 0 ? (
                     <>

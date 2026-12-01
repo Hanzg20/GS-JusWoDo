@@ -41,15 +41,6 @@ const Notifications = () => {
             isRead: false,
             createdAt: new Date().toISOString(),
             actionPath: '/publish'
-        },
-        {
-            id: '3',
-            type: 'COMMUNITY',
-            title: language === 'zh' ? '实名认证建议' : 'Verification Recommended',
-            content: language === 'zh' ? '完成实名认证，可以获得更多邻居的信任。' : 'Complete your ID verification to win more trust from neighbors.',
-            isRead: false,
-            createdAt: new Date(Date.now() - 172800000).toISOString(),
-            actionPath: '/verification'
         }
     ]);
 

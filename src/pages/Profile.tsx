@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import {
     MapPin, Package,
     CreditCard, Layout,
-    UserCircle, ShieldCheck, HelpCircle, Languages,
+    UserCircle, HelpCircle, Languages,
     Bell, LogOut
 } from "lucide-react";
 import Header from "@/components/Header";
@@ -54,7 +54,6 @@ const Profile = () => {
         wallet: language === 'zh' ? '金豆中心' : 'Wallet',
         address: language === 'zh' ? '收货地址' : 'Addresses',
         profile: language === 'zh' ? '基本资料' : 'Personal Info',
-        verification: language === 'zh' ? '实名认证' : 'Verification',
         language: language === 'zh' ? '语言设置' : 'Language',
         help: language === 'zh' ? '帮助中心' : 'Help Center'
     };
@@ -73,7 +72,6 @@ const Profile = () => {
             title: t.secAccount,
             items: [
                 { icon: UserCircle, label: t.profile, onClick: () => gatePrivate('/settings/profile') },
-                { icon: ShieldCheck, label: t.verification, onClick: () => gatePrivate('/verification') },
                 { icon: Bell, label: language === 'zh' ? '消息通知' : 'Notifications', onClick: () => gatePrivate('/notifications') },
             ]
         },

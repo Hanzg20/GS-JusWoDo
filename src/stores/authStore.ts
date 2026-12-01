@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { User } from '@/types/domain';
 import { supabase, onAuthStateChange } from '@/lib/supabase';
+import { loadOwnProfile, toUser } from '@/lib/ownProfile';
 
 interface AuthState {
     currentUser: User | null;
@@ -43,11 +44,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         if (!currentUser) return;
 
         try {
-            const { data, error } = await supabase
-                .from('user_profiles')
-                .select('beans_balance')
-                .eq('id', currentUser.id)
-                .single();
+            const { data, error } = await loadOwnProfile();
 
             if (!error && data) {
                 set({ currentUser: { ...currentUser, beansBalance: data.beans_balance } });
@@ -66,11 +63,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
             if (session?.user) {
                 // Fetch user profile from database
-                let { data: profile, error } = await supabase
-                    .from('user_profiles')
-                    .select('*')
-                    .eq('id', session.user.id)
-                    .maybeSingle();
+                let { data: profile, error } = await loadOwnProfile();
 
                 // If profile doesn't exist, create it (for phone/OAuth login)
                 if (!profile && !error) {
@@ -87,7 +80,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                     }
 
                     // Create user_profiles
-                    const { data: newProfile, error: insertError } = await supabase
+                    const { error: insertError } = await supabase
                         .from('user_profiles')
                         .insert({
                             id: session.user.id,
@@ -105,9 +98,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                                 `https://api.dicebear.com/7.x/avataaars/svg?seed=${session.user.id}`,
                             roles: ['BUYER'],
                             beans_balance: 100 // Welcome Bonus
-                        })
-                        .select()
-                        .single();
+                        });
 
                     if (insertError) {
                         console.error('❌ Error creating user profile:', insertError);
@@ -115,7 +106,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                         return;
                     }
 
-                    profile = newProfile;
+                    ({ data: profile, error } = await loadOwnProfile());
+                    if (error) throw error;
                     console.log('✅ Successfully created user_profiles for:', session.user.id);
                 } else if (error) {
                     console.error('❌ Error fetching user profile:', error);
@@ -128,24 +120,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                     return;
                 }
 
-                // Map database profile to User type
-                const user: User = {
-                    id: profile.id,
-                    email: profile.email,
-                    name: profile.name,
-                    avatar: profile.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${profile.id}`,
-                    phone: profile.phone,
-                    bio: profile.bio,
-                    settings: profile.settings,
-                    roles: profile.roles || ['BUYER'],
-                    permissions: profile.permissions || [],
-                    joinedDate: profile.created_at,
-                    beansBalance: profile.beans_balance || 0,
-                    providerProfileId: profile.provider_profile_id,
-                    isVerifiedProvider: !!profile.provider_profile_id,
-                    nodeId: profile.node_id,
-                    jwdCode: profile.jwd_code
-                };
+                const user = toUser(profile);
 
                 // Sync language from profile to config store if present
                 if (user.settings?.language) {

@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { UserCircle2, ChevronRight, Shield, QrCode } from "lucide-react";
+import { UserCircle2, ChevronRight, Store, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useConfigStore } from "@/stores/configStore";
 import {
@@ -37,7 +37,7 @@ export function ProfileHeader({ currentUser, isProvider }: ProfileHeaderProps) {
                     />
                     {isProvider && (
                         <div className="absolute -bottom-1 -right-1 bg-primary text-white p-1 rounded-full border-2 border-white shadow-sm">
-                            <Shield className="w-3 h-3" />
+                            <Store className="w-3 h-3" />
                         </div>
                     )}
                 </div>

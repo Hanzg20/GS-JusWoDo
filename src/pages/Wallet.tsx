@@ -38,7 +38,7 @@ const Wallet = () => {
 
     const { data: balance, isLoading: isLoadingBalance } = useQuery({
         queryKey: ['wallet-balance', currentUser?.id],
-        queryFn: () => currentUser ? beanRepository.getBalance(currentUser.id) : Promise.resolve(0),
+        queryFn: () => currentUser ? beanRepository.getBalance() : Promise.resolve(0),
         enabled: !!currentUser,
     });
 

@@ -11,17 +11,14 @@ import { Order, CartItem } from '@/types/orders';
  */
 
 export interface IAuthRepository {
-    login(email: string, password: string): Promise<User | null>;
     signInWithOtp(email: string): Promise<void>; // New: Magic Link/OTP
     signInWithGoogle(): Promise<void>; // New: Google OAuth
     signInWithApple(): Promise<void>; // New: Apple OAuth
     resetPasswordForEmail(email: string): Promise<void>; // New: Password reset
     updatePassword(newPassword: string): Promise<void>; // New: Update password
     logout(): Promise<void>;
-    getCurrentUser(): Promise<User | null>;
     updateProfile(userId: string, data: Partial<User>): Promise<User>;
     uploadAvatar(userId: string, file: File): Promise<string>;
-    register(email: string, password: string, name: string, nodeId?: string): Promise<User | null>;
 }
 
 export interface IUserRepository {
@@ -99,7 +96,7 @@ export interface IRefCodeRepository {
 }
 
 export interface IBeanRepository {
-    getBalance(userId: string): Promise<number>;
+    getBalance(): Promise<number>; // The signed-in user's own
     getTransactions(userId: string): Promise<BeanTransaction[]>;
     addTransaction(transaction: Omit<BeanTransaction, 'id' | 'createdAt'>): Promise<BeanTransaction>;
 }

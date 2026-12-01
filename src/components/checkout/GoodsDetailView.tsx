@@ -27,7 +27,6 @@ export const GoodsDetailView = ({ master, item, items = [], provider, onBuy, onC
     const t = {
         home: language === 'zh' ? '首页' : 'Home',
         back: language === 'zh' ? '返回' : 'Back',
-        verified: language === 'zh' ? '认证' : 'Verified',
         delivery: language === 'zh' ? '配送方式' : 'Delivery',
         meetup: language === 'zh' ? '当面交易' : 'Meetup',
         shipping: language === 'zh' ? '快递邮寄' : 'Shipping',

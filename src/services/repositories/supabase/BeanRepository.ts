@@ -1,14 +1,11 @@
 import { supabase } from '@/lib/supabase';
+import { loadOwnProfile } from '@/lib/ownProfile';
 import { BeanTransaction } from '@/types/domain';
 import { IBeanRepository } from '../interfaces';
 
 export class SupabaseBeanRepository implements IBeanRepository {
-    async getBalance(userId: string): Promise<number> {
-        const { data, error } = await supabase
-            .from('user_profiles')
-            .select('beans_balance')
-            .eq('id', userId)
-            .single();
+    async getBalance(): Promise<number> {
+        const { data, error } = await loadOwnProfile();
 
         if (error) throw error;
         return data?.beans_balance || 0;

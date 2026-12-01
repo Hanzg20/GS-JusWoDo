@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Store, Shield, Zap, ArrowLeft, Building2, User, Landmark, GraduationCap } from "lucide-react";
+import { Store, Star, Zap, ArrowLeft } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -12,10 +12,10 @@ import { useConfigStore, browseNodeId } from "@/stores/configStore";
 import { NodePicker } from "@/components/NodePicker";
 import { toast } from "sonner";
 import { PROVIDER_KINDS } from "@/lib/providerKind";
+import { PROVIDER_KIND_ICONS } from "@/lib/providerKindIcons";
 import { cn } from "@/lib/utils";
 import { ProviderKind } from "@/types/domain";
 
-const KIND_ICONS = { BUSINESS: Building2, ORGANIZATION: Landmark, PROFESSIONAL: GraduationCap, INDEPENDENT: User };
 
 const BecomeProvider = () => {
     const navigate = useNavigate();
@@ -134,7 +134,7 @@ const BecomeProvider = () => {
                         <div className="grid md:grid-cols-3 gap-6 mb-12">
                             {[
                                 { icon: Zap, titleZh: "快速设置", descZh: "2分钟创建你的档案。", titleEn: "Quick Setup", descEn: "Create your profile in 2 minutes." },
-                                { icon: Shield, titleZh: "值得信赖", descZh: "通过身份认证获得信任。", titleEn: "Trusted", descEn: "Gain trust with identity verification." },
+                                { icon: Star, titleZh: "积累口碑", descZh: "用邻居的真实评价赢得信任。", titleEn: "Build Trust", descEn: "Earn it through reviews from neighbors." },
                                 { icon: Store, titleZh: "自主定价", descZh: "自己定价格和排期。", titleEn: "Your Rules", descEn: "Set your own prices and schedule." },
                             ].map((f, i) => (
                                 <div key={i} className="p-6 rounded-2xl bg-card border shadow-sm text-center">
@@ -165,7 +165,7 @@ const BecomeProvider = () => {
                         <form onSubmit={handleSubmit} className="space-y-6">
                             <div className="grid grid-cols-2 gap-4">
                                 {PROVIDER_KINDS.map(kind => {
-                                    const Icon = KIND_ICONS[kind.id];
+                                    const Icon = PROVIDER_KIND_ICONS[kind.id];
                                     const isSelected = formData.providerKind === kind.id;
                                     return (
                                         <button
