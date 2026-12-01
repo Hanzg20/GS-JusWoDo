@@ -39,8 +39,8 @@ export function CategoryIconGrid({ counts = {} }: { counts?: Record<string, numb
     : FALLBACK_PILLARS;
 
   return (
-    <div className="py-2 px-1">
-      <div className="grid grid-cols-3 gap-3 sm:gap-4">
+    <div>
+      <div className="grid grid-cols-3 gap-1 min-[360px]:gap-3 sm:gap-4">
         {pillars.map((pillar, idx) => {
           const extra = pillar.extraData || {};
           const Icon = getIcon(extra.icon);
@@ -57,12 +57,13 @@ export function CategoryIconGrid({ counts = {} }: { counts?: Record<string, numb
               transition={{ delay: idx * 0.05 }}
               whileTap={{ scale: 0.96 }}
               onClick={() => navigate(path)}
-              className="group flex flex-col items-center gap-2 py-3 rounded-2xl hover:bg-slate-50 transition-colors"
+              className="group min-w-0 flex flex-col items-center gap-1.5 py-1 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               <div className="relative">
-                <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-105 group-active:scale-95 ${extra.bgColor || 'bg-slate-50 text-slate-600'}`}>
+                {/* The mascot pictures have white backgrounds, so their tile is white too. */}
+                <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border overflow-hidden shadow-sm flex items-center justify-center transition-transform group-hover:scale-105 group-active:scale-95 ${mascot ? 'bg-white border-primary/10' : extra.bgColor || 'bg-slate-50 text-slate-600'}`}>
                   {mascot ? (
-                    <img src={mascot.avatar} alt={mascot.name} className="w-14 h-14 sm:w-16 sm:h-16 object-contain" />
+                    <img src={mascot.avatar} alt="" className="w-14 h-14 sm:w-16 sm:h-16 object-contain" />
                   ) : (
                     <Icon className="w-8 h-8 sm:w-9 sm:h-9" strokeWidth={2} />
                   )}
@@ -74,7 +75,7 @@ export function CategoryIconGrid({ counts = {} }: { counts?: Record<string, numb
                 )}
               </div>
 
-              <h3 className="text-sm sm:text-base font-black tracking-tight text-slate-900 group-hover:text-primary transition-colors">
+              <h3 className="text-xs min-[360px]:text-sm sm:text-base !leading-tight font-bold tracking-tight text-slate-900 group-hover:text-primary transition-colors">
                 {name}
               </h3>
             </motion.button>

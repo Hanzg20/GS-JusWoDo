@@ -5,10 +5,10 @@ import Footer from "@/components/Footer";
 import { useListingStore } from "@/stores/listingStore";
 import { useCommunity } from "@/context/CommunityContext";
 import { useConfigStore, browseNodeId } from "@/stores/configStore";
-import { CategoryIconGrid } from "@/components/home/CategoryIconGrid";
 import { ClipboardList, Flame, Handshake, KeyRound, MessagesSquare, Package, Sparkles, Tag } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { HomeSection } from "@/components/home/HomeSection";
+import { ServiceCategories } from "@/components/home/ServiceCategories";
 import { MasonryGrid } from "@/components/Community/MasonryGrid";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { repositoryFactory } from "@/services/repositories/factory";
@@ -39,6 +39,7 @@ const Index = () => {
   const { providers } = useProviderStore();
   const { posts, fetchFeed } = useCommunityPostStore();
   const [isLoading, setIsLoading] = useState(true);
+  const [refCodesFailed, setRefCodesFailed] = useState(false);
 
   const isZh = language === 'zh';
 
@@ -58,6 +59,7 @@ const Index = () => {
         setRefCodes(codes);
       } catch (error) {
         console.error('Failed to load ref codes:', error);
+        setRefCodesFailed(true);
       }
     };
 
@@ -158,32 +160,23 @@ const Index = () => {
   const enrichedListings = useEnrichedListings(shownListings);
   const enrichedById = new Map(enrichedListings.map(l => [l.id, l]));
 
-  // Hero carousel: top-rated real listings, not paid ad slots — the
-  // differentiator vs. yellowducky.ca's pay-to-appear carousel is that
-  // this ranks by actual rating/reviews.
-  const featuredListings = [...listings]
-    .filter(l => l.rating >= 4.5 && l.reviewCount > 0)
-    .sort((a, b) => (b.rating - a.rating) || (b.reviewCount - a.reviewCount))
-    .slice(0, 6);
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-secondary/5 pb-20">
       <SEO />
       <Header />
 
       {/* Streamlined Hero Header */}
-      <div className="pt-3 pb-4 max-w-7xl mx-auto px-4 sm:px-6">
-        <BentoHero featuredListings={featuredListings} />
+      <div className="pt-3 pb-1 sm:pb-4 max-w-7xl mx-auto px-4 sm:px-6">
+        <BentoHero />
       </div>
 
       <main className="container max-w-7xl px-4 sm:px-6 space-y-6 sm:space-y-8">
-        {/* 3 Core Daangn Categories: 商户服务 / 邻里互助 / 二手闲置 */}
-        <section>
-          <CategoryIconGrid />
-        </section>
-
         {/* `dense` lets small sections pair up around the wide ones. */}
         <div className="grid grid-cols-1 md:grid-cols-2 md:[grid-auto-flow:dense] gap-x-6 gap-y-8">
+          <ServiceCategories
+            listings={listings}
+            isLoading={isLoading || (refCodes.length === 0 && !refCodesFailed)}
+          />
           {isLoading ? (
             <div className="md:col-span-2 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
               {[...Array(8)].map((_, i) => (

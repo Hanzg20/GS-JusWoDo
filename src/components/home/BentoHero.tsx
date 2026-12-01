@@ -1,44 +1,13 @@
 import { SmartSearchBar } from "@/components/SmartSearchBar";
+import { CategoryIconGrid } from "@/components/home/CategoryIconGrid";
 import { useConfigStore } from "@/stores/configStore";
-import { useEffect, useState, useRef } from "react";
-import { Star, Map } from "lucide-react";
+import { Map } from "lucide-react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import { ListingMaster } from "@/types/domain";
-import {
-    Carousel,
-    CarouselContent,
-    CarouselItem,
-    type CarouselApi,
-} from "@/components/ui/carousel";
-import { thumbUrl } from "@/lib/imageUrl";
 
-interface BentoHeroProps {
-    featuredListings?: ListingMaster[];
-}
-
-export function BentoHero({ featuredListings = [] }: BentoHeroProps) {
+/** Search first, then the three main ways in. Nothing paid or auto-playing. */
+export function BentoHero() {
     const { language } = useConfigStore();
     const isZh = language === 'zh';
-
-    const [api, setApi] = useState<CarouselApi>();
-    const autoplayRef = useRef<ReturnType<typeof setInterval>>();
-
-    // Lightweight autoplay (no extra embla plugin dependency) — pauses
-    // when there's nothing to rotate through.
-    useEffect(() => {
-        if (!api || featuredListings.length < 2) return;
-
-        autoplayRef.current = setInterval(() => {
-            if (api.canScrollNext()) {
-                api.scrollNext();
-            } else {
-                api.scrollTo(0);
-            }
-        }, 6000);
-
-        return () => clearInterval(autoplayRef.current);
-    }, [api, featuredListings.length]);
 
     return (
         <div className="relative bg-gradient-to-r from-primary/10 via-primary/5 to-secondary/10 p-4 sm:p-5 rounded-2xl border border-primary/15 shadow-2xs">
@@ -52,9 +21,9 @@ export function BentoHero({ featuredListings = [] }: BentoHeroProps) {
             <div className="relative z-10 space-y-3">
                 {/* Search + Map — centered as one group, map button sits right against Search.
                     relative z-20 forces this whole row (incl. the category dropdown inside
-                    SmartSearchBar) onto its own stacking layer above the carousel below —
-                    without it, the carousel's slide transform creates its own stacking
-                    context that painted over the dropdown despite the dropdown's z-50. */}
+                    SmartSearchBar) onto its own stacking layer above the tiles below —
+                    without it, their transforms create stacking contexts that can paint
+                    over the dropdown despite its z-50. */}
                 <div className="relative z-20 flex items-center gap-2 max-w-2xl mx-auto">
                     <div className="flex-1 min-w-0">
                         <SmartSearchBar />
@@ -76,45 +45,10 @@ export function BentoHero({ featuredListings = [] }: BentoHeroProps) {
                     {isZh ? '生活有事渥帮来帮，邻里有问大家来答' : 'Good neighbors, close to home'}
                 </p>
 
-                {/* Featured (top-rated, not paid) listings carousel */}
-                {featuredListings.length > 0 && (
-                    <Carousel setApi={setApi} opts={{ loop: true }} className="w-full">
-                        <CarouselContent className="-ml-2">
-                            {featuredListings.map((item) => (
-                                <CarouselItem key={item.id} className="pl-2 basis-2/5 sm:basis-1/4 md:basis-1/5">
-                                    <Link
-                                        to={`/service/${item.id}`}
-                                        className="group block bg-white hover:shadow-md border border-white/60 rounded-xl overflow-hidden shadow-3xs transition-all"
-                                    >
-                                        <div className="aspect-[4/3] bg-muted overflow-hidden">
-                                            {item.images?.[0] ? (
-                                                <img
-                                                    src={thumbUrl(item.images[0], 320)}
-                                                    alt=""
-                                                    loading="lazy"
-                                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                                />
-                                            ) : (
-                                                <div className="w-full h-full bg-gradient-to-br from-primary/10 to-secondary/10" />
-                                            )}
-                                        </div>
-                                        <div className="p-2">
-                                            <p className="text-xs font-bold text-slate-800 truncate group-hover:text-primary transition-colors">
-                                                {isZh ? item.titleZh : (item.titleEn || item.titleZh)}
-                                            </p>
-                                            <div className="flex items-center gap-1 text-[10px] text-slate-500 mt-0.5">
-                                                <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
-                                                <span className="font-semibold">{item.rating.toFixed(1)}</span>
-                                                <span>({item.reviewCount})</span>
-                                            </div>
-                                        </div>
-                                    </Link>
-                                </CarouselItem>
-                            ))}
-                        </CarouselContent>
-                    </Carousel>
-                )}
-
+                {/* As wide as the search row, so the two read as one group. */}
+                <div className="max-w-2xl mx-auto">
+                    <CategoryIconGrid />
+                </div>
             </div>
         </div>
     );

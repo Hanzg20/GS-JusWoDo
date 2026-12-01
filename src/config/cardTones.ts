@@ -30,10 +30,13 @@ export const PRODUCT_TONE = '40 88% 29%';     // topaz
 export const SECONDHAND_TONE = '286 46% 40%'; // plum
 export const DEFAULT_TONE = '161 68% 27%';    // brand green
 
+/** A Services category's color, shared by its cards and its homepage link. */
+export const getCategoryTone = (category?: RefCode) => GROUP_TONES[category?.parentId || ''] || DEFAULT_TONE;
+
 export const getCardTone = (item: ListingMaster, refCodes: RefCode[]) => {
     if (item.type === 'GOODS') {
         return item.attributes?.goodsTier === 'PRODUCT' ? PRODUCT_TONE : SECONDHAND_TONE;
     }
-    const group = refCodes.find(r => r.codeId === item.categoryId)?.parentId;
-    return (TYPE_TONES as Record<string, string | undefined>)[item.type] || GROUP_TONES[group || ''] || DEFAULT_TONE;
+    return (TYPE_TONES as Record<string, string | undefined>)[item.type]
+        || getCategoryTone(refCodes.find(r => r.codeId === item.categoryId));
 };
