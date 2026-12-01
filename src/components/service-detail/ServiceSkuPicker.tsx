@@ -2,6 +2,7 @@ import { Check, Sparkles } from "lucide-react";
 import { ListingItem } from "@/types/domain";
 import { getTranslation } from "@/stores/listingStore";
 import { useConfigStore } from "@/stores/configStore";
+import { formatPriceUnit } from "@/lib/priceUnit";
 
 function isUnpricedModel(model: string) {
     return model === 'QUOTE' || model === 'NEGOTIABLE';
@@ -55,7 +56,7 @@ export function ServiceSkuPicker({ items, selectedItem, onSelect }: ServiceSkuPi
                             ) : (
                                 <>
                                     <p className="font-black text-primary text-lg tracking-tighter">${item.pricing.price.amount / 100}</p>
-                                    <p className="text-[9px] font-black text-muted-foreground uppercase opacity-50">/{item.pricing.unit || 'hr'}</p>
+                                    <p className="text-[9px] font-black text-muted-foreground uppercase opacity-50">/{formatPriceUnit(item.pricing.unit || 'hr', language)}</p>
                                 </>
                             )}
                         </div>

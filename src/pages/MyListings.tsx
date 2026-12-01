@@ -19,6 +19,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { toast } from "sonner";
 import { LoginRequired } from "@/components/common/LoginRequired";
 import { getShownKind } from "@/lib/providerKind";
+import { formatPriceUnit } from "@/lib/priceUnit";
 import { ProviderProfile } from "@/types/domain";
 
 const MyListings = () => {
@@ -335,7 +336,7 @@ const MyListings = () => {
                                                     <span className="text-lg font-black text-primary">
                                                         ${firstItem ? firstItem.pricing.price.amount / 100 : '0'}
                                                     </span>
-                                                    <span className="text-[9px] font-black text-muted-foreground uppercase opacity-50">/{firstItem?.pricing.unit || (isZh ? '单' : 'job')}</span>
+                                                    <span className="text-[9px] font-black text-muted-foreground uppercase opacity-50">/{formatPriceUnit(firstItem?.pricing.unit || 'job', language)}</span>
                                                 </div>
 
                                                 <div className="h-4 w-px bg-muted mx-2 hidden md:block" />

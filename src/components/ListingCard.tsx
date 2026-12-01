@@ -1,15 +1,23 @@
 import { Link, useNavigate } from "react-router-dom";
-import { Star, MapPin, Tag, TrendingUp, Heart, Sparkles, Layers, ChevronRight } from "lucide-react";
+import {
+    CalendarDays, ClipboardList, Gift, Handshake, Heart, Images, KeyRound, LucideIcon, MapPin, Package,
+    Sparkles, Star, Tag, TrendingUp, UserRound
+} from "lucide-react";
 import { ListingMaster } from "@/types/domain";
 import { useListingStore } from "@/stores/listingStore";
 import { useProviderStore } from "@/stores/providerStore";
 import { getShownKind } from "@/lib/providerKind";
 import { useConfigStore } from "@/stores/configStore";
-import { VerificationBadge } from "./ui/VerificationBadge";
-import { Badge } from "./ui/badge";
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { CSSProperties, useState } from "react";
 import { thumbUrl } from "@/lib/imageUrl";
+import { formatPriceUnit } from "@/lib/priceUnit";
+import { getCardTone } from "@/config/cardTones";
+import { PROVIDER_KIND_ICONS } from "@/lib/providerKindIcons";
+
+// Every price is in Canadian dollars, whatever the language. Cents only show
+// when there are some, so the card matches the listing page.
+const formatDollars = (cents: number) => (cents / 100).toFixed(cents % 100 ? 2 : 0);
 
 export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: number } }) => {
     const navigate = useNavigate();
@@ -57,10 +65,9 @@ export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: num
     // and free items say so instead of falling back to a vague "quote".
     type PriceLabel =
         | { isPrice: false; text: string }
-        | { isPrice: true; currencySymbol: string; amount: string; prefix?: string; suffix?: string };
+        | { isPrice: true; amount: string; prefix?: string; suffix?: string };
 
     const priceLabel: PriceLabel = (() => {
-        const currencySymbol = language === 'zh' ? '¥' : '$';
         if (!cheapestPricing) return { isPrice: false, text: language === 'zh' ? '面议' : 'Get Quote' };
         const { model, price, unit } = cheapestPricing;
         // QUOTE/NEGOTIABLE items store amount:0 as a placeholder (no price
@@ -73,93 +80,62 @@ export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: num
             return { isPrice: false, text: language === 'zh' ? '面议' : 'Negotiable' };
         }
         if (price.amount === 0) return { isPrice: false, text: language === 'zh' ? '免费' : 'Free' };
-        const amount = (price.amount / 100).toFixed(0);
+        const amount = formatDollars(price.amount);
         switch (model) {
             case 'VISIT_FEE':
-                return { isPrice: true, currencySymbol, amount, prefix: language === 'zh' ? '上门费 ' : 'Visit fee ' };
+                return { isPrice: true, amount, prefix: language === 'zh' ? '上门费 ' : 'Visit fee ' };
             case 'HOURLY':
-                return { isPrice: true, currencySymbol, amount, suffix: `/${language === 'zh' ? '时' : 'hr'}` };
+                return { isPrice: true, amount, suffix: `/${language === 'zh' ? '小时' : 'hr'}` };
             case 'DAILY':
-                return { isPrice: true, currencySymbol, amount, suffix: `/${language === 'zh' ? '天' : 'day'}` };
+                return { isPrice: true, amount, suffix: `/${language === 'zh' ? '天' : 'day'}` };
             default:
                 return unit
-                    ? { isPrice: true, currencySymbol, amount, suffix: `/${unit}` }
-                    : { isPrice: true, currencySymbol, amount };
+                    ? { isPrice: true, amount, suffix: `/${formatPriceUnit(unit, language)}` }
+                    : { isPrice: true, amount };
         }
     })();
 
     const isService = item.type === 'SERVICE' || item.type === 'CONSULTATION';
     const shownKind = provider && getShownKind(provider, isService);
 
-    // Type-based styling — 4 styles, mapped to the 3 pillars + Rental
-    // (see conversation 2026-09-04: TASK/EVENT were previously falling
-    // into the default "Service" badge, which misrepresented neighbor
-    // requests as paid professional services)
-    const getTypeConfig = () => {
+    // Shown as an icon only: on a phone a word covers the middle of the
+    // cover. The label is its tooltip and what screen readers say.
+    const getTypeBadge = (): { icon: LucideIcon; zh: string; en: string } => {
         switch (item.type) {
             case 'RENTAL':
-                return {
-                    badge: language === 'zh' ? '租赁' : 'Rental',
-                    bgClass: 'bg-gradient-to-br from-blue-500 to-blue-600',
-                    glowClass: 'group-hover:shadow-blue-500/20'
-                };
+                return { icon: KeyRound, zh: '租赁', en: 'Rental' };
             case 'TASK':
+                return { icon: ClipboardList, zh: '任务', en: 'Task' };
             case 'EVENT':
-                return {
-                    badge: language === 'zh' ? '任务' : 'Task',
-                    bgClass: 'bg-gradient-to-br from-orange-500 to-orange-600',
-                    glowClass: 'group-hover:shadow-orange-500/20'
-                };
+                return { icon: CalendarDays, zh: '活动', en: 'Event' };
             case 'GOODS':
-                // Matches the homepage's Products vs Secondhand Market split
-                // (attributes.goodsTier — which form created the listing,
-                // not who posted it, see 2026-09-06) instead of one generic
-                // "Market" badge for both.
+                // By which form created the listing, not who posted it.
                 return item.attributes?.goodsTier === 'PRODUCT'
-                    ? {
-                        badge: language === 'zh' ? '产品' : 'Product',
-                        bgClass: 'bg-gradient-to-br from-blue-500 to-blue-600',
-                        glowClass: 'group-hover:shadow-blue-500/20'
-                    }
-                    : {
-                        badge: language === 'zh' ? '闲置' : 'Secondhand',
-                        bgClass: 'bg-gradient-to-br from-purple-500 to-purple-600',
-                        glowClass: 'group-hover:shadow-purple-500/20'
-                    };
+                    ? { icon: Package, zh: '产品', en: 'Product' }
+                    : { icon: Tag, zh: '闲置', en: 'Secondhand' };
             case 'FREE_GIVEAWAY':
             case 'WANTED':
-                return {
-                    badge: language === 'zh' ? '集市' : 'Market',
-                    bgClass: 'bg-gradient-to-br from-green-500 to-green-600',
-                    glowClass: 'group-hover:shadow-green-500/20'
-                };
+                return { icon: Gift, zh: '集市', en: 'Market' };
             case 'SERVICE':
                 // Who's providing it. Plain "Service" until providers load.
-                if (shownKind) {
-                    return {
-                        badge: language === 'zh' ? shownKind.zh : shownKind.badgeEn,
-                        ...(shownKind.id === 'INDEPENDENT'
-                            ? {
-                                bgClass: 'bg-gradient-to-br from-teal-500 to-teal-600',
-                                glowClass: 'group-hover:shadow-teal-500/20'
-                            }
-                            : {
-                                bgClass: 'bg-gradient-to-br from-primary to-primary/80',
-                                glowClass: 'group-hover:shadow-primary/20'
-                            })
-                    };
-                }
+                if (shownKind) return { icon: PROVIDER_KIND_ICONS[shownKind.id], zh: shownKind.zh, en: shownKind.en };
             // falls through
             default: // CONSULTATION, OTHER
-                return {
-                    badge: language === 'zh' ? '服务' : 'Service',
-                    bgClass: 'bg-gradient-to-br from-primary to-primary/80',
-                    glowClass: 'group-hover:shadow-primary/20'
-                };
+                return { icon: Handshake, zh: '服务', en: 'Service' };
         }
     };
+    const typeBadge = getTypeBadge();
+    const TypeIcon = typeBadge.icon;
+    const typeLabel = language === 'zh' ? typeBadge.zh : typeBadge.en;
+    const SellerIcon = shownKind ? PROVIDER_KIND_ICONS[shownKind.id] : UserRound;
+    const sellerLabel = shownKind
+        ? (language === 'zh' ? shownKind.zh : shownKind.en)
+        : (language === 'zh' ? '邻居' : 'Neighbor');
 
-    const typeConfig = getTypeConfig();
+    const tone = getCardTone(item, refCodes);
+
+    // No neighborhood means it serves all of Ottawa.
+    const areaLabel = item.nodeId ? displayNodeName : (language === 'zh' ? '全渥太华' : 'All Ottawa');
 
     // Services are about who does the work, so their cover carries the
     // provider's avatar. Not on goods (it would cover the item), and not for
@@ -168,20 +144,20 @@ export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: num
         && !provider.avatar.includes('dicebear.com') && provider.avatar !== failedAvatar
         ? provider.avatar
         : undefined;
-    // Bottom-left badges sit beside the avatar instead of under it.
-    const bottomBadgeLeft = coverAvatar ? 'left-20' : 'left-3';
-
     return (
-        <Link to={`/service/${item.id}`} className="group block h-full">
+        <Link to={`/service/${item.id}`} className="group block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
             <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                whileHover={{ y: -8, transition: { duration: 0.3 } }}
-                className={`relative bg-card rounded-2xl overflow-hidden h-full flex flex-col border border-border/50 transition-all duration-300 hover:border-primary/30 hover:shadow-xl ${typeConfig.glowClass}`}
+                whileHover={{ y: -6, transition: { duration: 0.3 } }}
+                // A tinted frame around the cover, like a mat around a print.
+                // Everything takes its color from --tone. Tints only share its
+                // hue: fading the dark tone itself looks gray.
+                style={{ '--tone': tone, '--hue': tone.split(' ')[0] } as CSSProperties}
+                className="relative h-full flex flex-col p-1.5 sm:p-2 rounded-2xl bg-[linear-gradient(170deg,hsl(var(--hue)_46%_80%)_0%,hsl(var(--hue)_46%_89%)_42%,hsl(42_60%_97%)_76%,hsl(var(--hue)_42%_92%)_100%)] border border-[hsl(var(--hue)_36%_68%)] shadow-[0_10px_24px_-12px_hsl(var(--tone)/0.45)] transition-[border-color,box-shadow] duration-300 hover:border-[hsl(var(--tone)/0.7)] hover:shadow-[0_18px_36px_-14px_hsl(var(--tone)/0.6)]"
             >
-                {/* Image Section with Enhanced Overlays */}
-                <div className="relative aspect-video overflow-hidden bg-gradient-to-br from-muted to-muted/50">
-                    {/* Skeleton loader */}
+                {/* Cover. Badges stay in the corners, clear of the middle. */}
+                <div className="relative aspect-video overflow-hidden rounded-[10px] bg-muted ring-[1.5px] ring-white shadow-[0_3px_10px_-3px_hsl(var(--tone)/0.4)]">
                     {!imageLoaded && (
                         <div className="absolute inset-0 bg-gradient-to-br from-muted via-muted/80 to-muted animate-pulse" />
                     )}
@@ -191,11 +167,8 @@ export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: num
                         alt={displayTitle}
                         onLoad={() => setImageLoaded(true)}
                         loading="lazy"
-                        className={`w-full h-full object-cover group-hover:scale-110 transition-all duration-700 ${imageLoaded ? 'opacity-100' : 'opacity-0'} ${isSold ? 'grayscale' : ''}`}
+                        className={`w-full h-full object-cover group-hover:scale-105 transition-all duration-700 ${imageLoaded ? 'opacity-100' : 'opacity-0'} ${isSold ? 'grayscale' : ''}`}
                     />
-
-                    {/* Gradient Overlay on hover */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
                     {isSold && (
                         <div className="absolute inset-0 bg-black/35 flex items-center justify-center">
@@ -205,115 +178,109 @@ export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: num
                         </div>
                     )}
 
-                    {isPending && (
-                        <div className="absolute bottom-3 right-3 bg-yellow-400 text-yellow-950 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wide shadow-lg">
-                            {language === 'zh' ? '待定' : 'Pending'}
-                        </div>
-                    )}
+                    <span
+                        role="img"
+                        aria-label={typeLabel}
+                        title={typeLabel}
+                        data-type-icon
+                        className="absolute top-1 left-1 sm:top-2 sm:left-2 w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-white bg-[hsl(var(--tone))] ring-[1.5px] ring-white/90 shadow-md"
+                    >
+                        <TypeIcon className="w-3 h-3 sm:w-4 sm:h-4" strokeWidth={2.25} />
+                    </span>
 
-                    {/* Rating Badge — hidden for Tasks (a help request isn't
+                    {/* Rating — hidden for Tasks (a help request isn't
                         "rated") and for anything with zero real reviews yet,
                         so a brand-new listing doesn't show a fake perfect
                         score (new listings default to rating:5, reviewCount:0) */}
                     {item.type !== 'TASK' && item.type !== 'EVENT' && item.reviewCount > 0 && (
-                        <motion.div
-                            initial={{ scale: 0.8, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            transition={{ delay: 0.2 }}
-                            className="absolute top-3 right-3 bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-lg"
-                        >
-                            <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
-                            <span className="text-foreground">{item.rating}</span>
-                        </motion.div>
-                    )}
-
-                    <motion.div
-                        initial={{ x: -20, opacity: 0 }}
-                        animate={{ x: 0, opacity: 1 }}
-                        transition={{ delay: 0.1 }}
-                        className={`absolute top-3 left-3 ${typeConfig.bgClass} text-white px-3 py-1 rounded-xl text-xs font-bold uppercase tracking-wide shadow-lg backdrop-blur-sm`}
-                    >
-                        {typeConfig.badge}
-                    </motion.div>
-
-                    {/* Multiple Images Indicator */}
-                    {item.images.length > 1 && (
-                        <div className="absolute top-3 right-14 bg-black/50 backdrop-blur-md text-white p-1.5 rounded-lg shadow-sm z-10">
-                            <Layers className="w-3.5 h-3.5" />
+                        <div className="absolute top-1 right-1 sm:top-2 sm:right-2 h-6 px-2 rounded-full bg-white/95 text-slate-900 text-[11px] font-bold flex items-center gap-1 shadow-md">
+                            <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                            {item.rating}
                         </div>
                     )}
 
-                    {/* Favorite Button */}
-                    <button
-                        onClick={(e) => {
-                            e.preventDefault();
-                            setIsFavorited(!isFavorited);
-                        }}
-                        className="absolute bottom-3 right-3 w-9 h-9 bg-white/95 backdrop-blur-md rounded-full flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-all duration-300 hover:scale-110 active:scale-95"
-                    >
-                        <Heart className={`w-4 h-4 transition-all ${isFavorited ? 'fill-red-500 text-red-500' : 'text-muted-foreground'}`} />
-                    </button>
+                    <div className="absolute bottom-1 left-1 right-1 sm:bottom-2 sm:left-2 sm:right-2 flex items-end gap-1.5 pointer-events-none">
+                        {/* Provider avatar: champagne-gold ring, white inset.
+                            The provider row below has the name and link.
+                            Scales down on small cards (two per row on phones). */}
+                        {coverAvatar && (
+                            <div
+                                aria-hidden="true"
+                                data-cover-avatar
+                                className="w-1/5 min-w-9 max-w-14 shrink-0 aspect-square rounded-full p-[1.5px] bg-gradient-to-br from-[#f3e3bd] via-[#c6a15b] to-[#ecd9ab] shadow-[0_4px_14px_rgba(60,42,12,0.28)]"
+                            >
+                                <img
+                                    src={thumbUrl(coverAvatar, 160)}
+                                    alt=""
+                                    loading="lazy"
+                                    onError={() => setFailedAvatar(coverAvatar)}
+                                    className="w-full h-full rounded-full object-cover bg-white border-2 border-white"
+                                />
+                            </div>
+                        )}
 
-                    {/* Provider avatar: champagne-gold ring, white inset. The
-                        provider row below has the name and link. Scales down
-                        on small cards (two per row on phones). */}
-                    {coverAvatar && (
-                        <div
-                            aria-hidden="true"
-                            data-cover-avatar
-                            className="absolute bottom-2 left-2 sm:bottom-2.5 sm:left-2.5 w-1/5 min-w-9 max-w-14 aspect-square rounded-full p-[1.5px] bg-gradient-to-br from-[#f3e3bd] via-[#c6a15b] to-[#ecd9ab] shadow-[0_4px_14px_rgba(60,42,12,0.28)] pointer-events-none"
-                        >
-                            <img
-                                src={thumbUrl(coverAvatar, 160)}
-                                alt=""
-                                loading="lazy"
-                                onError={() => setFailedAvatar(coverAvatar)}
-                                className="w-full h-full rounded-full object-cover bg-white border-2 border-white"
-                            />
-                        </div>
-                    )}
-
-                    {/* AI Similarity Badge - 优先级最高 */}
-                    {item.similarity !== undefined && item.similarity > 0.75 && (
-                        <motion.div
-                            initial={{ scale: 0.8, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            transition={{ delay: 0.3 }}
-                            className={`absolute bottom-3 ${bottomBadgeLeft} bg-gradient-to-r from-primary to-primary/80 text-white px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 shadow-lg backdrop-blur-sm`}
-                        >
-                            <Sparkles className="w-3 h-3 animate-pulse" />
-                            {language === 'zh' ? '高度匹配' : 'High Match'}
-                            <span className="ml-0.5 text-[10px] opacity-90">
+                        {item.similarity !== undefined && item.similarity > 0.75 ? (
+                            <div
+                                title={language === 'zh' ? '高度匹配' : 'High Match'}
+                                className="h-6 px-2 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center gap-1 shadow-md"
+                            >
+                                <Sparkles className="w-3 h-3" />
+                                <span className="sr-only sm:not-sr-only">{language === 'zh' ? '高度匹配' : 'High Match'}</span>
                                 {Math.round(item.similarity * 100)}%
-                            </span>
-                        </motion.div>
-                    )}
+                            </div>
+                        ) : item.rating > 4.5 && item.reviewCount > 0 && (
+                            // Requires real reviews, not just the rating:5
+                            // default every new listing starts with
+                            <div
+                                title={language === 'zh' ? '热门' : 'Hot'}
+                                className="h-6 px-1.5 sm:px-2 rounded-full bg-orange-700 text-white text-[10px] font-bold flex items-center gap-1 shadow-md"
+                            >
+                                <TrendingUp className="w-3 h-3" />
+                                {/* Next to an avatar, phones only have room for the icon */}
+                                <span className={coverAvatar ? 'sr-only sm:not-sr-only' : undefined}>
+                                    {language === 'zh' ? '热门' : 'Hot'}
+                                </span>
+                            </div>
+                        )}
 
-                    {/* Trending indicator — requires real reviews, not just the
-                        rating:5 default every new listing starts with */}
-                    {item.rating > 4.5 && item.reviewCount > 0 && (!item.similarity || item.similarity <= 0.75) && (
-                        <div className={`absolute bottom-3 ${bottomBadgeLeft} bg-orange-500/95 text-white px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 shadow-lg backdrop-blur-sm`}>
-                            <TrendingUp className="w-3 h-3" />
-                            {language === 'zh' ? '热门' : 'Hot'}
+                        <div className="ml-auto shrink-0 flex items-center gap-1">
+                            {isPending && (
+                                <div className="h-6 px-2 rounded-full bg-yellow-400 text-yellow-950 text-[10px] font-black flex items-center shadow-md">
+                                    {language === 'zh' ? '待定' : 'Pending'}
+                                </div>
+                            )}
+                            {item.images.length > 1 && (
+                                <div className={`h-5 px-1.5 rounded-full bg-black/60 text-white text-[10px] font-bold items-center gap-1 ${isPending ? 'hidden sm:flex' : 'flex'}`}>
+                                    <Images className="w-3 h-3" aria-hidden="true" />
+                                    {item.images.length}
+                                    <span className="sr-only">{language === 'zh' ? '张图片' : 'photos'}</span>
+                                </div>
+                            )}
+                            {/* Only where there's a mouse: on touch screens it was
+                                an invisible button that swallowed taps. */}
+                            <button
+                                aria-label={language === 'zh' ? '收藏' : 'Favorite'}
+                                aria-pressed={isFavorited}
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    setIsFavorited(!isFavorited);
+                                }}
+                                className="hidden [@media(hover:hover)]:group-hover:flex pointer-events-auto w-8 h-8 min-h-0 bg-white/95 rounded-full items-center justify-center shadow-md hover:scale-110 active:scale-95 transition-transform"
+                            >
+                                <Heart className={`w-4 h-4 ${isFavorited ? 'fill-red-500 text-red-500' : 'text-slate-500'}`} />
+                            </button>
                         </div>
-                    )}
-                </div>
-                {/* Content Section - Compact for Mobile */}
-                <div className="p-3 sm:p-5 flex flex-col flex-1 min-h-0">
-                    {/* Title - Strict truncation for symmetry */}
-                    <div className="mb-2 sm:mb-3 h-[2.8rem] sm:h-[3.2rem] overflow-hidden">
-                        <h3 className="font-extrabold text-sm sm:text-lg line-clamp-2 group-hover:text-primary transition-colors leading-[1.3]">
-                            {displayTitle}
-                        </h3>
                     </div>
+                </div>
 
-                    {/* Provider Info - now a real tap target to their profile
-                        (was inert text) — lets a browsing visitor check who
-                        they'd actually be dealing with before committing to
-                        open the full listing, matching how identity-driven
-                        this platform's differentiation already is elsewhere.
-                        stopPropagation + preventDefault so it doesn't also
-                        trigger the card's own Link to the listing. */}
+                <div className="px-1.5 pt-2.5 pb-1 sm:px-2 sm:pt-3 flex flex-col flex-1 min-h-0">
+                    <h3 className="font-extrabold text-sm sm:text-[17px] leading-[1.35] line-clamp-2 text-foreground">
+                        {displayTitle}
+                    </h3>
+
+                    {/* Opens the provider's profile, not the listing. Shorter
+                        than the 44px phones give every button, which left a
+                        gap in the middle of the card. */}
                     {provider && (
                         <button
                             onClick={(e) => {
@@ -321,79 +288,60 @@ export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: num
                                 e.stopPropagation();
                                 navigate(`/provider/${provider.id}`);
                             }}
-                            className="group/provider flex items-center gap-1.5 mb-2 sm:mb-3 -mx-1 px-1 py-0.5 rounded-lg hover:bg-muted/40 transition-colors text-left w-fit max-w-full"
+                            className="group/provider flex items-center gap-1 min-h-8 w-fit max-w-full text-left"
                         >
-                            <div className={`shrink-0 px-1.5 py-0.5 rounded-md text-[9px] font-black border ${provider.identity === 'MERCHANT'
-                                ? 'bg-blue-50/50 text-blue-600 border-blue-100'
-                                : 'bg-green-50/50 text-green-600 border-green-100'
-                                }`}>
-                                {shownKind
-                                    ? (language === 'zh' ? shownKind.shortZh : shownKind.shortEn)
-                                    : (language === 'zh' ? '邻' : 'N')}
-                            </div>
-                            <span className="text-[10px] sm:text-xs font-bold text-muted-foreground/60 truncate group-hover/provider:text-primary transition-colors">
+                            {/* On a service the cover icon already says this. */}
+                            {!isService && (
+                                <span role="img" aria-label={sellerLabel} title={sellerLabel} className="shrink-0 text-[hsl(var(--tone))]">
+                                    <SellerIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                                </span>
+                            )}
+                            <span className="text-[11px] sm:text-[13px] font-semibold text-foreground/85 truncate group-hover/provider:text-[hsl(var(--tone))] transition-colors">
                                 {displayBusinessName}
                             </span>
-                            <ChevronRight className="w-3 h-3 text-muted-foreground/30 shrink-0 opacity-0 group-hover/provider:opacity-100 transition-opacity" />
                         </button>
                     )}
 
-                    {/* Footer: Price Focus */}
-                    <div className="flex items-center justify-between mt-auto pt-3 border-t border-border/40">
-                        <div className="flex items-center gap-1 text-[10px] sm:text-xs text-muted-foreground/70 font-bold bg-muted/20 px-2 py-0.5 rounded-full">
-                            <MapPin className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 text-primary/50" />
-                            <span className="truncate max-w-[60px] sm:max-w-none font-extrabold">{item.location.city}</span>
-                            {item.distanceMeters !== undefined && (
-                                <span className="ml-1 text-primary/60">
-                                    {item.distanceApprox && '~'}{(item.distanceMeters / 1000).toFixed(1)}km
-                                </span>
+                    {/* A long price drops to its own line instead of
+                        squeezing out the area. */}
+                    <div className="mt-auto pt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                        {/* The area comes straight from node_id. Distance is
+                            only there for listings with real coordinates. */}
+                        <div className="min-w-8 flex-1 flex items-center gap-1 text-[10px] sm:text-xs font-semibold text-foreground/85">
+                            {(areaLabel || item.distanceMeters !== undefined) && (
+                                <MapPin className="w-3 h-3 shrink-0 text-[hsl(var(--tone))]" aria-hidden="true" />
                             )}
-                            {/* Any item can carry a deposit (RENTAL security holds,
-                                but also a SERVICE order deposit like a custom cake) —
-                                kept on the same line so it doesn't grow the card past
-                                its fixed row height */}
-                            {cheapestPricing?.deposit && cheapestPricing.deposit.amount > 0 && (
-                                <span className="ml-1 pl-1 border-l border-border/60 text-muted-foreground/70">
-                                    {language === 'zh' ? '押金' : 'Dep.'} {priceLabel.isPrice ? priceLabel.currencySymbol : (language === 'zh' ? '¥' : '$')}{(cheapestPricing.deposit.amount / 100).toFixed(0)}
-                                </span>
-                            )}
+                            <span className="truncate">
+                                {[
+                                    areaLabel,
+                                    item.distanceMeters !== undefined
+                                        && `${item.distanceApprox ? '~' : ''}${(item.distanceMeters / 1000).toFixed(1)}km`,
+                                ].filter(Boolean).join(' · ')}
+                            </span>
                         </div>
 
-                        <div className="flex items-baseline gap-0.5">
-                            {priceLabel.isPrice ? (
-                                <>
-                                    {priceLabel.prefix && (
-                                        <span className="text-[10px] text-primary/60 font-bold mr-0.5">{priceLabel.prefix}</span>
-                                    )}
-                                    <span className="text-[10px] text-primary/60 font-black">{priceLabel.currencySymbol}</span>
-                                    <span className="text-primary font-black text-base sm:text-xl leading-none">
-                                        {priceLabel.amount}
-                                    </span>
-                                    {priceLabel.suffix && (
-                                        <span className="text-[10px] text-primary/60 font-bold">{priceLabel.suffix}</span>
-                                    )}
-                                </>
-                            ) : (
-                                <span className="text-muted-foreground text-[10px] font-black italic opacity-60">
-                                    {'text' in priceLabel && priceLabel.text}
-                                </span>
-                            )}
-                        </div>
+                        {priceLabel.isPrice ? (
+                            <div data-price className="ml-auto min-w-0 max-w-full h-6 sm:h-7 px-2 sm:px-2.5 rounded-full flex items-center gap-px text-white bg-[hsl(var(--tone))]">
+                                {priceLabel.prefix && <span className="min-w-0 truncate text-[9px] sm:text-[10px] font-semibold mr-0.5">{priceLabel.prefix}</span>}
+                                <span className="text-[10px] font-bold">$</span>
+                                <span className="text-sm sm:text-base font-black leading-none">{priceLabel.amount}</span>
+                                {priceLabel.suffix && <span className="text-[9px] sm:text-[10px] font-semibold">{priceLabel.suffix}</span>}
+                            </div>
+                        ) : (
+                            <div data-price className="ml-auto shrink-0 h-6 sm:h-7 px-2 sm:px-2.5 rounded-full flex items-center text-[10px] sm:text-xs font-bold bg-white text-[hsl(var(--tone))] border border-[hsl(var(--tone)/0.45)]">
+                                {'text' in priceLabel && priceLabel.text}
+                            </div>
+                        )}
                     </div>
 
-                    {/* Area/neighborhood — always accurate since it comes
-                        straight from node_id, unlike the distance above
-                        which depends on the listing having real coordinates
-                        (see 2026-09-05 node_id/distance mismatch fix) */}
-                    {displayNodeName && (
-                        <div className="mt-1.5 text-[9px] sm:text-[10px] font-bold text-muted-foreground/40 uppercase tracking-wider truncate">
-                            {displayNodeName}
+                    {/* Any item can carry a deposit (RENTAL security holds,
+                        but also a SERVICE order deposit like a custom cake) */}
+                    {cheapestPricing?.deposit && cheapestPricing.deposit.amount > 0 && (
+                        <div className="mt-1 text-right text-[10px] font-semibold text-foreground/85">
+                            {language === 'zh' ? '押金' : 'Deposit'} ${formatDollars(cheapestPricing.deposit.amount)}
                         </div>
                     )}
                 </div>
-
-                {/* Bottom Accent Line */}
-                <div className={`h-1 w-full ${typeConfig.bgClass} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
             </motion.div>
         </Link>
     );

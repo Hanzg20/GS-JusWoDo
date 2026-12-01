@@ -3,6 +3,7 @@ import { MessageCircle, Home } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ListingMaster, ListingItem } from "@/types/domain";
 import { useConfigStore } from "@/stores/configStore";
+import { formatPriceUnit } from "@/lib/priceUnit";
 
 interface ServiceActionsProps {
     master: ListingMaster;
@@ -62,7 +63,7 @@ export function ServiceActions({ master, selectedItem, pricingNode, onChat, onAc
                             {selectedItem.pricing.price.amount / 100}
                         </span>
                         <span className="text-[10px] sm:text-xs font-bold text-muted-foreground uppercase truncate">
-                            /{selectedItem.pricing.unit || 'unit'}
+                            /{formatPriceUnit(selectedItem.pricing.unit || 'unit', language)}
                         </span>
                     </div>
                 )}
