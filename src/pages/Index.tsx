@@ -22,6 +22,7 @@ import { DEFAULT_TONE, PRODUCT_TONE, SECONDHAND_TONE, TYPE_TONES } from "@/confi
 import { isWeChatMiniProgramWebview } from "@/lib/wechatShare";
 import { useProviderStore } from "@/stores/providerStore";
 import { useCommunityPostStore } from "@/stores/communityPostStore";
+import { HOME_HIDDEN_POST_IDS } from "@/config/homeHiddenPosts";
 import { ListingMaster } from "@/types/domain";
 
 const CARDS_PER_SECTION = 4;
@@ -91,6 +92,7 @@ const Index = () => {
   useEffect(() => {
     if (showPosts) fetchFeed({ nodeId: browseNodeId(activeNodeId), scope: 'nearby' });
   }, [showPosts, activeNodeId, fetchFeed]);
+  const homePosts = posts.filter(post => !HOME_HIDDEN_POST_IDS.has(post.id));
 
   // Trending, then one section per provider identity and listing type, so a
   // batch of new services can't push everything else off the page. Cards
@@ -216,14 +218,14 @@ const Index = () => {
             </motion.div>
           )}
 
-          {showPosts && posts.length > 0 && (
+          {showPosts && homePosts.length > 0 && (
             <HomeSection
               title={isZh ? '邻里动态' : 'From Neighbors'}
               icon={MessagesSquare}
               tone={DEFAULT_TONE}
               to="/community"
             >
-              <MasonryGrid posts={posts.slice(0, POSTS_SHOWN)} />
+              <MasonryGrid posts={homePosts.slice(0, POSTS_SHOWN)} />
             </HomeSection>
           )}
         </div>
