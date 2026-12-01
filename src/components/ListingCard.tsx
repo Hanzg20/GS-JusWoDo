@@ -13,7 +13,7 @@ import { CSSProperties, useState } from "react";
 import { thumbUrl } from "@/lib/imageUrl";
 import { formatPriceUnit } from "@/lib/priceUnit";
 import { getCardTone } from "@/config/cardTones";
-import { PROVIDER_KIND_ICONS } from "@/lib/providerKindIcons";
+import { PROVIDER_KIND_ICONS, PROVIDER_KIND_TONES } from "@/lib/providerKindIcons";
 
 // Every price is in Canadian dollars, whatever the language. Cents only show
 // when there are some, so the card matches the listing page.
@@ -134,6 +134,9 @@ export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: num
 
     const tone = getCardTone(item, refCodes);
 
+    // On services the icon's color says who it is, not which category.
+    const iconTone = item.type === 'SERVICE' && shownKind ? PROVIDER_KIND_TONES[shownKind.id] : tone;
+
     // No neighborhood means it serves all of Ottawa.
     const areaLabel = item.nodeId ? displayNodeName : (language === 'zh' ? '全渥太华' : 'All Ottawa');
 
@@ -183,9 +186,10 @@ export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: num
                         aria-label={typeLabel}
                         title={typeLabel}
                         data-type-icon
-                        className="absolute top-1 left-1 sm:top-2 sm:left-2 w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-white bg-[hsl(var(--tone))] ring-[1.5px] ring-white/90 shadow-md"
+                        style={{ backgroundColor: `hsl(${iconTone})` }}
+                        className="absolute top-1 left-1 sm:top-2 sm:left-2 w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-white ring-2 ring-white shadow-md"
                     >
-                        <TypeIcon className="w-3 h-3 sm:w-4 sm:h-4" strokeWidth={2.25} />
+                        <TypeIcon className="w-3.5 h-3.5 sm:w-[18px] sm:h-[18px]" strokeWidth={2.25} />
                     </span>
 
                     {/* Rating — hidden for Tasks (a help request isn't

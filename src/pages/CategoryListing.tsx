@@ -17,6 +17,7 @@ import { useEnrichedListings } from "@/hooks/useEnrichedListings";
 import { useShownRefCodes } from "@/hooks/useShownRefCodes";
 import { cn } from "@/lib/utils";
 import { getShownKind, PROVIDER_KINDS } from "@/lib/providerKind";
+import { PROVIDER_KIND_ICONS, PROVIDER_KIND_TONES } from "@/lib/providerKindIcons";
 import { SERVICE_LANGUAGES } from "@/config/serviceLanguages";
 import { ListingMaster, ProviderKind } from "@/types/domain";
 import { MASCOT_BY_TYPE } from "@/config/mascots";
@@ -66,7 +67,9 @@ const CategoryListing = () => {
     const { refCodes, language, activeNodeId } = useConfigStore();
     const shownRefCodes = useShownRefCodes();
     const [isSmartSearch, setIsSmartSearch] = useState(true);
-    const [showFilters, setShowFilters] = useState(false);
+    // ?kind= (from the homepage) opens on one provider identity.
+    const urlKind = PROVIDER_KINDS.find(kind => kind.id === searchParams.get('kind'))?.id;
+    const [showFilters, setShowFilters] = useState(!!urlKind);
     const [shownCount, setShownCount] = useState(PAGE_SIZE);
     // Deep-link support: a link (e.g. the search bar's category dropdown)
     // can jump straight to a specific industry or category via
@@ -78,7 +81,7 @@ const CategoryListing = () => {
     const [selectedCategoryId, setSelectedCategoryId] = useState<string | undefined>(
         searchParams.get('categoryId') || undefined
     );
-    const [selectedKind, setSelectedKind] = useState<ProviderKind | undefined>();
+    const [selectedKind, setSelectedKind] = useState<ProviderKind | undefined>(urlKind);
     const [selectedLanguage, setSelectedLanguage] = useState<string | undefined>();
     const [sortBy, setSortBy] = useState<SortBy>('newest');
     const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
@@ -253,6 +256,11 @@ const CategoryListing = () => {
         setSelectedIndustryId(urlIndustryId);
          
     }, [urlCategoryId, urlIndustryId]);
+
+    useEffect(() => {
+        setSelectedKind(urlKind);
+        if (urlKind) setShowFilters(true);
+    }, [urlKind]);
 
     // "products" and "secondhand" are both really GOODS underneath — split
     // by which form created the listing (see 2026-09-06), not a real type
@@ -433,15 +441,23 @@ const CategoryListing = () => {
                         {kindOptions.length > 0 && (
                             <div className="container flex flex-wrap items-center gap-2 pt-3">
                                 <span className="text-xs text-muted-foreground">{language === 'zh' ? '身份' : 'Provider'}</span>
-                                {kindOptions.map(kind => (
-                                    <button
-                                        key={kind.id}
-                                        onClick={() => setSelectedKind(kind.id === selectedKind ? undefined : kind.id)}
-                                        className={chipClass(selectedKind === kind.id)}
-                                    >
-                                        {language === 'zh' ? kind.zh : kind.en}
-                                    </button>
-                                ))}
+                                {kindOptions.map(kind => {
+                                    const Icon = PROVIDER_KIND_ICONS[kind.id];
+                                    const isSelected = selectedKind === kind.id;
+                                    const color = `hsl(${PROVIDER_KIND_TONES[kind.id]})`;
+                                    return (
+                                        <button
+                                            key={kind.id}
+                                            aria-pressed={isSelected}
+                                            onClick={() => setSelectedKind(isSelected ? undefined : kind.id)}
+                                            style={isSelected ? { backgroundColor: color, color: 'white' } : undefined}
+                                            className={cn(chipClass(false), 'flex items-center gap-1.5')}
+                                        >
+                                            <Icon className="w-3.5 h-3.5" style={isSelected ? undefined : { color }} aria-hidden="true" />
+                                            {language === 'zh' ? kind.zh : kind.en}
+                                        </button>
+                                    );
+                                })}
                             </div>
                         )}
                         {languageOptions.length > 0 && (

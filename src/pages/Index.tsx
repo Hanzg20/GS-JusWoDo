@@ -6,29 +6,43 @@ import { useListingStore } from "@/stores/listingStore";
 import { useCommunity } from "@/context/CommunityContext";
 import { useConfigStore, browseNodeId } from "@/stores/configStore";
 import { CategoryIconGrid } from "@/components/home/CategoryIconGrid";
-import { ArrowRight, Sparkles } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
-import { ListingCard } from "@/components/ListingCard";
+import { ClipboardList, Flame, Handshake, KeyRound, MessagesSquare, Package, Sparkles, Tag } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { HomeSection } from "@/components/home/HomeSection";
+import { MasonryGrid } from "@/components/Community/MasonryGrid";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { repositoryFactory } from "@/services/repositories/factory";
-import { motion, AnimatePresence, Variants } from "framer-motion";
+import { motion } from "framer-motion";
 import { BentoHero } from "@/components/home/BentoHero";
 import { useEnrichedListings } from "@/hooks/useEnrichedListings";
 import { sortByTrending } from "@/lib/trending";
+import { getShownKind, PROVIDER_KINDS } from "@/lib/providerKind";
+import { PROVIDER_KIND_ICONS, PROVIDER_KIND_TONES } from "@/lib/providerKindIcons";
+import { DEFAULT_TONE, PRODUCT_TONE, SECONDHAND_TONE, TYPE_TONES } from "@/config/cardTones";
+import { isWeChatMiniProgramWebview } from "@/lib/wechatShare";
+import { useProviderStore } from "@/stores/providerStore";
+import { useCommunityPostStore } from "@/stores/communityPostStore";
+import { ListingMaster } from "@/types/domain";
+
+const CARDS_PER_SECTION = 4;
+const POSTS_SHOWN = 6;
+const HOT_TONE = '8 78% 44%';
+
+const isSecondhand = (l: ListingMaster) => l.type === 'GOODS' && l.attributes?.goodsTier !== 'PRODUCT';
 
 const Index = () => {
   const navigate = useNavigate();
   const { listings, setListings } = useListingStore();
   const { activeNodeId } = useCommunity();
   const { refCodes, setRefCodes, language } = useConfigStore();
+  const { providers } = useProviderStore();
+  const { posts, fetchFeed } = useCommunityPostStore();
   const [isLoading, setIsLoading] = useState(true);
 
   const isZh = language === 'zh';
 
   // Localization Dictionary
   const t = {
-    all: isZh ? '🔥 热门推荐' : '🔥 Trending',
-    viewMore: isZh ? '查看更多' : 'View More',
     emptyTitle: isZh ? 'Ottawa & Kanata 社区建设中' : 'Community Under Construction',
     emptyDesc: isZh ? '欢迎发布第一条本地服务或需求帖' : 'Be the first to post a local service or need',
     beFirst: isZh ? '发布需求或服务' : 'Post a Need or Service',
@@ -71,18 +85,76 @@ const Index = () => {
     return () => { isCurrent = false; };
   }, [activeNodeId, setListings]);
 
-  // Same enrichment CategoryListing.tsx uses: fetches the pricing these
-  // cards need (never loaded on this page before) and attaches an
-  // approximate distance from the neighbor's community node. No more
-  // per-pillar tab filtering here — CategoryIconGrid above already routes
-  // to each pillar's own page, which now has real 二级分类 (industry-tier)
-  // browsing of its own (see 2026-09-14 pillar consolidation); this section
-  // is a blended "what's trending right now" preview across every pillar.
-  const visibleFeedListings = useMemo(
-    () => sortByTrending(listings).slice(0, 12),
-    [listings]
-  );
-  const enrichedFeedListings = useEnrichedListings(visibleFeedListings);
+  // Neighbor posts. Not in the Mini Program, whose review treats a social
+  // feed as a category we don't hold.
+  const showPosts = !isWeChatMiniProgramWebview();
+  useEffect(() => {
+    if (showPosts) fetchFeed({ nodeId: browseNodeId(activeNodeId), scope: 'nearby' });
+  }, [showPosts, activeNodeId, fetchFeed]);
+
+  // Trending, then one section per provider identity and listing type, so a
+  // batch of new services can't push everything else off the page. Cards
+  // aren't repeated. A section that can show all its cards keeps them, or
+  // Trending could take its only one. Sections with nothing are left out.
+  const sections = useMemo(() => {
+    const ranked = sortByTrending(listings);
+    const kindOf = new Map(providers.map(p => [p.id, getShownKind(p, true)?.id]));
+    const isService = (l: ListingMaster) => l.type === 'SERVICE' || l.type === 'CONSULTATION';
+    const join = { label: isZh ? '入驻展示你的服务' : 'List your services', to: '/become-provider' };
+
+    const categories = [
+      ...PROVIDER_KINDS.map(kind => ({
+        title: isZh ? kind.zh : kind.en,
+        icon: PROVIDER_KIND_ICONS[kind.id],
+        tone: PROVIDER_KIND_TONES[kind.id],
+        to: `/category/service?kind=${kind.id}`,
+        matches: (l: ListingMaster) => isService(l) && kindOf.get(l.providerId) === kind.id,
+        cta: join,
+      })),
+      {
+        // Only until providers load, or if they can't.
+        title: isZh ? '本地服务' : 'Services', icon: Handshake, tone: DEFAULT_TONE, to: '/category/service',
+        matches: (l: ListingMaster) => isService(l) && !kindOf.get(l.providerId), cta: join,
+      },
+      {
+        title: isZh ? '产品' : 'Products', icon: Package, tone: PRODUCT_TONE, to: '/category/products',
+        matches: (l: ListingMaster) => l.type === 'GOODS' && !isSecondhand(l),
+        cta: { label: isZh ? '入驻展示你的产品' : 'List your products', to: '/become-provider' },
+      },
+      {
+        title: isZh ? '闲置' : 'Secondhand', icon: Tag, tone: SECONDHAND_TONE, to: '/category/secondhand',
+        matches: isSecondhand,
+        cta: { label: isZh ? '发布你的闲置' : 'Sell something', to: '/publish?type=GOODS' },
+      },
+      {
+        title: isZh ? '租赁' : 'Rentals', icon: KeyRound, tone: TYPE_TONES.RENTAL, to: '/category/rental',
+        matches: (l: ListingMaster) => l.type === 'RENTAL',
+        cta: { label: isZh ? '发布租赁' : 'List a rental', to: '/publish?type=RENTAL' },
+      },
+      {
+        title: isZh ? '任务' : 'Tasks', icon: ClipboardList, tone: TYPE_TONES.TASK, to: '/community',
+        matches: (l: ListingMaster) => l.type === 'TASK',
+        cta: { label: isZh ? '发布任务' : 'Post a task', to: '/publish' },
+      },
+    ];
+
+    const groups = categories.map(({ matches, ...section }) => ({ section, all: ranked.filter(matches) }));
+    const kept = new Set(groups.filter(g => g.all.length <= CARDS_PER_SECTION).flatMap(g => g.all));
+    const trending = ranked.filter(l => !kept.has(l)).slice(0, CARDS_PER_SECTION);
+
+    return [
+      { title: isZh ? '热门推荐' : 'Trending', icon: Flame, tone: HOT_TONE, to: '/discover', cta: undefined, items: trending },
+      ...groups.map(({ section, all }) => ({
+        ...section,
+        items: all.filter(l => !trending.includes(l)).slice(0, CARDS_PER_SECTION),
+      })),
+    ].filter(section => section.items.length > 0);
+  }, [listings, providers, isZh]);
+
+  // One call for every section: it fetches the cards' prices.
+  const shownListings = useMemo(() => sections.flatMap(section => section.items), [sections]);
+  const enrichedListings = useEnrichedListings(shownListings);
+  const enrichedById = new Map(enrichedListings.map(l => [l.id, l]));
 
   // Hero carousel: top-rated real listings, not paid ad slots — the
   // differentiator vs. yellowducky.ca's pay-to-appear carousel is that
@@ -91,22 +163,6 @@ const Index = () => {
     .filter(l => l.rating >= 4.5 && l.reviewCount > 0)
     .sort((a, b) => (b.rating - a.rating) || (b.reviewCount - a.reviewCount))
     .slice(0, 6);
-
-  // Animation variants
-  const sectionVariants: Variants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" } }
-  };
-
-  const cardContainerVariants: Variants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.05, delayChildren: 0.05 } }
-  };
-
-  const cardVariants: Variants = {
-    hidden: { opacity: 0, y: 15 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.3 } }
-  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-secondary/5 pb-20">
@@ -124,75 +180,53 @@ const Index = () => {
           <CategoryIconGrid />
         </section>
 
-        {/* Trending feed — a flat preview, no tab switcher. It used to
-            duplicate CategoryIconGrid's own 3 pillars one section down;
-            that pillar is already reachable up there, and each pillar's
-            own page now has real 二级分类 browsing (see the 2026-09-14
-            pillar consolidation), so this is just "what's trending now". */}
-        <motion.section
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-50px" }}
-          variants={sectionVariants}
-          className="space-y-4"
-        >
-          {/* Feed Header */}
-          <div className="flex items-center justify-between gap-3 border-b border-border/60 pb-3">
-            <h2 className="text-sm sm:text-base font-bold">{t.all}</h2>
-
-            {/* View More Link */}
-            <Link
-              to="/discover"
-              className="flex items-center gap-1 text-xs sm:text-sm font-bold text-primary hover:text-primary/80 transition-colors"
+        {/* `dense` lets small sections pair up around the wide ones. */}
+        <div className="grid grid-cols-1 md:grid-cols-2 md:[grid-auto-flow:dense] gap-x-6 gap-y-8">
+          {isLoading ? (
+            <div className="md:col-span-2 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+              {[...Array(8)].map((_, i) => (
+                <SkeletonCard key={i} />
+              ))}
+            </div>
+          ) : sections.length > 0 ? (
+            sections.map(section => (
+              <HomeSection
+                key={section.title}
+                {...section}
+                items={section.items.map(l => enrichedById.get(l.id) || l)}
+              />
+            ))
+          ) : (
+            <motion.div
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="md:col-span-2 text-center py-12 bg-card rounded-2xl border border-border/50 p-6"
             >
-              <span>{t.viewMore}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          {/* Feed Content */}
-          <AnimatePresence mode="wait">
-            {isLoading ? (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-                {[...Array(8)].map((_, i) => (
-                  <SkeletonCard key={i} />
-                ))}
+              <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-primary/10 flex items-center justify-center">
+                <Sparkles className="w-10 h-10 text-primary" />
               </div>
-            ) : enrichedFeedListings.length > 0 ? (
-              <motion.div
-                key="trending"
-                variants={cardContainerVariants}
-                initial="hidden"
-                animate="visible"
-                className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4"
+              <h3 className="text-lg font-bold mb-1">{t.emptyTitle}</h3>
+              <p className="text-xs text-muted-foreground mb-4">{t.emptyDesc}</p>
+              <button
+                onClick={() => navigate('/publish')}
+                className="px-5 py-2.5 bg-primary text-primary-foreground rounded-xl font-bold text-xs hover:shadow-md transition-all"
               >
-                {enrichedFeedListings.map((item) => (
-                  <motion.div key={item.id} variants={cardVariants}>
-                    <ListingCard item={item} />
-                  </motion.div>
-                ))}
-              </motion.div>
-            ) : (
-              <motion.div
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="text-center py-12 bg-card rounded-2xl border border-border/50 p-6"
-              >
-                <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-primary/10 flex items-center justify-center">
-                  <Sparkles className="w-10 h-10 text-primary" />
-                </div>
-                <h3 className="text-lg font-bold mb-1">{t.emptyTitle}</h3>
-                <p className="text-xs text-muted-foreground mb-4">{t.emptyDesc}</p>
-                <button
-                  onClick={() => navigate('/post-gig')}
-                  className="px-5 py-2.5 bg-primary text-primary-foreground rounded-xl font-bold text-xs hover:shadow-md transition-all"
-                >
-                  {t.beFirst}
-                </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.section>
+                {t.beFirst}
+              </button>
+            </motion.div>
+          )}
+
+          {showPosts && posts.length > 0 && (
+            <HomeSection
+              title={isZh ? '邻里动态' : 'From Neighbors'}
+              icon={MessagesSquare}
+              tone={DEFAULT_TONE}
+              to="/community"
+            >
+              <MasonryGrid posts={posts.slice(0, POSTS_SHOWN)} />
+            </HomeSection>
+          )}
+        </div>
       </main>
 
       <Footer />

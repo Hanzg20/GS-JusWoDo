@@ -18,22 +18,22 @@ const GROUP_TONES: Record<string, string> = {
     '1060000': '192 84% 26%', // 企业科技: deep cyan
 };
 
-const TYPE_TONES: Partial<Record<ListingMaster['type'], string>> = {
+export const TYPE_TONES = {
     RENTAL: '214 72% 40%',
     TASK: '22 84% 36%',
     EVENT: '22 84% 36%',
     FREE_GIVEAWAY: '146 64% 27%',
     WANTED: '146 64% 27%',
-};
+} satisfies Partial<Record<ListingMaster['type'], string>>;
 
-const PRODUCT_TONE = '40 88% 29%';     // topaz
-const SECONDHAND_TONE = '286 46% 40%'; // plum
-const DEFAULT_TONE = '161 68% 27%';    // brand green
+export const PRODUCT_TONE = '40 88% 29%';     // topaz
+export const SECONDHAND_TONE = '286 46% 40%'; // plum
+export const DEFAULT_TONE = '161 68% 27%';    // brand green
 
 export const getCardTone = (item: ListingMaster, refCodes: RefCode[]) => {
     if (item.type === 'GOODS') {
         return item.attributes?.goodsTier === 'PRODUCT' ? PRODUCT_TONE : SECONDHAND_TONE;
     }
     const group = refCodes.find(r => r.codeId === item.categoryId)?.parentId;
-    return TYPE_TONES[item.type] || GROUP_TONES[group || ''] || DEFAULT_TONE;
+    return (TYPE_TONES as Record<string, string | undefined>)[item.type] || GROUP_TONES[group || ''] || DEFAULT_TONE;
 };
