@@ -100,6 +100,7 @@ export interface BeanTransaction {
 }
 
 export type ProviderIdentity = 'NEIGHBOR' | 'MERCHANT';
+export type ProviderKind = 'BUSINESS' | 'ORGANIZATION' | 'PROFESSIONAL' | 'INDEPENDENT';
 
 export interface ProfessionalCredential extends BaseEntity {
   providerId: string;
@@ -122,6 +123,7 @@ export interface ProviderProfile extends BaseEntity {
   avatar?: string; // Mapped from linked User profile
 
   identity: 'NEIGHBOR' | 'MERCHANT';
+  providerKind?: ProviderKind; // Chosen by the provider; see getShownKind
   isVerified: boolean;
   verificationLevel: number; // 1-5 level system
   badges: string[];

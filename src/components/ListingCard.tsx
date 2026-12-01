@@ -3,6 +3,7 @@ import { Star, MapPin, Tag, TrendingUp, Heart, Sparkles, Layers, ChevronRight } 
 import { ListingMaster } from "@/types/domain";
 import { useListingStore } from "@/stores/listingStore";
 import { useProviderStore } from "@/stores/providerStore";
+import { getShownKind } from "@/lib/providerKind";
 import { useConfigStore } from "@/stores/configStore";
 import { VerificationBadge } from "./ui/VerificationBadge";
 import { Badge } from "./ui/badge";
@@ -87,6 +88,9 @@ export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: num
         }
     })();
 
+    const isService = item.type === 'SERVICE' || item.type === 'CONSULTATION';
+    const shownKind = provider && getShownKind(provider, isService);
+
     // Type-based styling — 4 styles, mapped to the 3 pillars + Rental
     // (see conversation 2026-09-04: TASK/EVENT were previously falling
     // into the default "Service" badge, which misrepresented neighbor
@@ -130,22 +134,22 @@ export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: num
                     glowClass: 'group-hover:shadow-green-500/20'
                 };
             case 'SERVICE':
-                // Unlike GOODS, SERVICE only has one posting form/path (pro
-                // hub's providerServiceFields) — no separate simple-vs-
-                // professional form to key off of — so who's providing it
-                // (provider.identity) is the only signal available, and the
-                // correct one here (see 2026-09-06).
-                return provider?.identity === 'MERCHANT'
-                    ? {
-                        badge: language === 'zh' ? '商户' : 'Business',
-                        bgClass: 'bg-gradient-to-br from-primary to-primary/80',
-                        glowClass: 'group-hover:shadow-primary/20'
-                    }
-                    : {
-                        badge: language === 'zh' ? '达人' : 'Handyman',
-                        bgClass: 'bg-gradient-to-br from-teal-500 to-teal-600',
-                        glowClass: 'group-hover:shadow-teal-500/20'
+                // Who's providing it. Plain "Service" until providers load.
+                if (shownKind) {
+                    return {
+                        badge: language === 'zh' ? shownKind.zh : shownKind.badgeEn,
+                        ...(shownKind.id === 'INDEPENDENT'
+                            ? {
+                                bgClass: 'bg-gradient-to-br from-teal-500 to-teal-600',
+                                glowClass: 'group-hover:shadow-teal-500/20'
+                            }
+                            : {
+                                bgClass: 'bg-gradient-to-br from-primary to-primary/80',
+                                glowClass: 'group-hover:shadow-primary/20'
+                            })
                     };
+                }
+            // falls through
             default: // CONSULTATION, OTHER
                 return {
                     badge: language === 'zh' ? '服务' : 'Service',
@@ -160,7 +164,6 @@ export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: num
     // Services are about who does the work, so their cover carries the
     // provider's avatar. Not on goods (it would cover the item), and not for
     // generated placeholder avatars.
-    const isService = item.type === 'SERVICE' || item.type === 'CONSULTATION';
     const coverAvatar = isService && provider?.avatar
         && !provider.avatar.includes('dicebear.com') && provider.avatar !== failedAvatar
         ? provider.avatar
@@ -324,8 +327,8 @@ export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: num
                                 ? 'bg-blue-50/50 text-blue-600 border-blue-100'
                                 : 'bg-green-50/50 text-green-600 border-green-100'
                                 }`}>
-                                {provider.identity === 'MERCHANT'
-                                    ? (language === 'zh' ? '商' : 'M')
+                                {shownKind
+                                    ? (language === 'zh' ? shownKind.shortZh : shownKind.shortEn)
                                     : (language === 'zh' ? '邻' : 'N')}
                             </div>
                             <span className="text-[10px] sm:text-xs font-bold text-muted-foreground/60 truncate group-hover/provider:text-primary transition-colors">

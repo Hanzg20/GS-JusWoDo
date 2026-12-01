@@ -2,7 +2,7 @@ import React from 'react';
 import { FieldDefinition } from '@/types/listingFields';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import ImageUploader from '@/components/common/ImageUploader';
 import { useAuthStore } from '@/stores/authStore';
@@ -73,14 +73,19 @@ const FormFieldRenderer: React.FC<FormFieldRendererProps> = ({
                             <SelectValue placeholder={field.placeholder || (language === 'zh' ? '请选择' : 'Please select')} />
                         </SelectTrigger>
                         <SelectContent>
-                            {field.options?.map(option => (
-                                <SelectItem
-                                    key={option.value}
-                                    value={option.value}
-                                    disabled={option.disabled}
-                                >
-                                    {option.label}
-                                </SelectItem>
+                            {[...new Set(field.options?.map(option => option.group))].map(group => (
+                                <SelectGroup key={group || ''}>
+                                    {group && <SelectLabel>{group}</SelectLabel>}
+                                    {field.options?.filter(option => option.group === group).map(option => (
+                                        <SelectItem
+                                            key={option.value}
+                                            value={option.value}
+                                            disabled={option.disabled}
+                                        >
+                                            {option.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
                             ))}
                         </SelectContent>
                     </Select>

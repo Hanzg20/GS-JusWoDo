@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { ProviderProfile, ProviderIdentity } from '@/types/domain';
+import { ProviderProfile, ProviderIdentity, ProviderKind } from '@/types/domain';
 import { IProviderRepository } from '../interfaces';
 
 export class SupabaseProviderRepository implements IProviderRepository {
@@ -13,6 +13,7 @@ export class SupabaseProviderRepository implements IProviderRepository {
             descriptionEn: row.description_en,
             avatar: row.user_avatar, // From View
             identity: row.identity as ProviderIdentity,
+            providerKind: (row.provider_kind as ProviderKind) || undefined,
             isVerified: row.is_verified,
             verificationLevel: row.verification_level || 1,
             badges: row.badges || [],
@@ -55,6 +56,7 @@ export class SupabaseProviderRepository implements IProviderRepository {
             description_zh: profile.descriptionZh,
             description_en: profile.descriptionEn,
             identity: profile.identity,
+            provider_kind: profile.providerKind,
             is_verified: profile.isVerified,
             badges: profile.badges,
             stats: profile.stats ? {
@@ -77,28 +79,36 @@ export class SupabaseProviderRepository implements IProviderRepository {
         };
     }
 
+    // The view doesn't include provider_kind. Profiles still load without it.
+    private async getKinds(id?: string): Promise<Map<string, string>> {
+        let qb = supabase.from('provider_profiles').select('id, provider_kind').not('provider_kind', 'is', null);
+        if (id) qb = qb.eq('id', id);
+        const { data, error } = await qb;
+        if (error) console.error('Failed to load provider kinds:', error);
+        return new Map((data || []).map(row => [row.id, row.provider_kind]));
+    }
+
     async getById(id: string): Promise<ProviderProfile | null> {
-        const { data, error } = await supabase
-            .from('view_provider_details')
-            .select('*')
-            .eq('id', id)
-            .single();
+        const [{ data, error }, kinds] = await Promise.all([
+            supabase.from('view_provider_details').select('*').eq('id', id).single(),
+            this.getKinds(id),
+        ]);
 
         if (error) {
             console.error('Failed to fetch provider profile:', id, error);
             return null;
         }
-        return this.mapFromView(data);
+        return this.mapFromView({ ...data, provider_kind: kinds.get(data.id) });
     }
 
     async getAll(): Promise<ProviderProfile[]> {
-        const { data, error } = await supabase
-            .from('view_provider_details')
-            .select('*')
-            .order('created_at', { ascending: false });
+        const [{ data, error }, kinds] = await Promise.all([
+            supabase.from('view_provider_details').select('*').order('created_at', { ascending: false }),
+            this.getKinds(),
+        ]);
 
         if (error) throw error;
-        return (data || []).map(this.mapFromView);
+        return (data || []).map(row => this.mapFromView({ ...row, provider_kind: kinds.get(row.id) }));
     }
 
     async create(profile: Omit<ProviderProfile, 'id' | 'createdAt' | 'updatedAt'>): Promise<ProviderProfile> {

@@ -6,22 +6,23 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuthStore } from "@/stores/authStore";
 import { useListingStore } from "@/stores/listingStore";
 import { useCommunity } from "@/context/CommunityContext";
-import { useConfigStore, writeNodeId } from "@/stores/configStore";
+import { useConfigStore } from "@/stores/configStore";
 import { toast } from "sonner";
 import DynamicListingForm from "@/components/listing/DynamicListingForm";
 import { getFieldsForType, getProviderGoodsFields } from "@/config/listingFields";
+import { getServiceReachFields } from "@/config/listingFields/serviceReachFields";
 import { FormData, ListingType } from "@/types/listingFields";
 import { communityPostRepository } from "@/services/repositories/supabase/CommunityPostRepository";
 import { CommunityPostType } from "@/types/community";
 import { supabase } from "@/lib/supabase";
-import { checkMiniProgramContent } from "@/lib/wechatShare";
+import { checkMiniProgramContent, isWeChatMiniProgramWebview } from "@/lib/wechatShare";
 import { checkGrokContentSafety } from "@/lib/grokContentModeration";
 
 import { setPostLoginRedirect } from "@/utils/postLoginRedirect";
 import { promptLogin } from "@/components/common/LoginRequired";
 import { htmlToPlainText } from "@/lib/htmlText";
 import { ListingItem, ListingMaster } from "@/types/domain";
-import { ItemDraft, buildItemUpdates, buildMasterUpdate, toFormData } from "@/lib/listingEdit";
+import { ItemDraft, buildItemUpdates, buildMasterUpdate, toFormData, toMetadata, toNodeId } from "@/lib/listingEdit";
 
 // Every config's 'location' field type (LocationPicker) stores an object
 // ({lat, lng, address, ...}), not a plain string — under different field
@@ -39,7 +40,7 @@ const Publish = () => {
     const { currentUser, isLoading: isAuthLoading } = useAuthStore();
     const { createListing, updateListing } = useListingStore();
     const { activeNodeId } = useCommunity();
-    const { language } = useConfigStore();
+    const { language, refCodes } = useConfigStore();
 
     const editId = searchParams.get('id');
     const fromPostId = searchParams.get('from_post');
@@ -334,10 +335,12 @@ const Publish = () => {
                 images: images || [],
                 mediaUrl: formData.mediaUrl as string || undefined,
                 type: selectedCategory as any,
-                categoryId: null, // Set to null to avoid FK constraint; type field is sufficient
-                // Only for a new listing. An edit keeps its own node, or none
-                // if it's citywide (see buildMasterUpdate).
-                nodeId: writeNodeId(activeNodeId),
+                // Only services have categories to choose from.
+                categoryId: (selectedCategory === 'SERVICE' && formData.categoryId) || null,
+                // Only for a new listing (see buildMasterUpdate for edits).
+                // Services choose where they show. Anything else goes in the
+                // neighborhood being browsed, or all of Ottawa.
+                nodeId: toNodeId((selectedCategory === 'SERVICE' && formData.nodeId) || activeNodeId),
                 status: 'PUBLISHED',
                 location: {
                     fullAddress: locationAddress,
@@ -350,13 +353,10 @@ const Publish = () => {
                     ...(initialData?.attributes || {}),
                     pricingMode: formData.pricingMode || 'FIXED',
                     stock: parseInt(formData.stock as string) || 1,
-                    ...(selectedCategory === 'GOODS' ? { goodsTier: isProGoods ? 'PRODUCT' : 'SECONDHAND' } : {})
+                    ...(selectedCategory === 'GOODS' ? { goodsTier: isProGoods ? 'PRODUCT' : 'SECONDHAND' } : {}),
+                    ...(selectedCategory === 'SERVICE' && formData.languages?.length ? { languages: formData.languages } : {})
                 },
-                metadata: {
-                    ...formData,
-                    _formVersion: 'v2',
-                    _submittedAt: new Date().toISOString()
-                }
+                metadata: toMetadata(formData)
             } as any;
 
             let finalItems: any[] = [];
@@ -411,13 +411,6 @@ const Publish = () => {
                     images: images || []
                 }];
             }
-
-            const metadata = {
-                ...formData,
-                _formVersion: 'v2',
-                _submittedAt: new Date().toISOString()
-            };
-            (masterData as any).metadata = metadata;
 
             let publishedId = editId;
             let needsTranslation = true;
@@ -531,9 +524,12 @@ const Publish = () => {
         const isProGoods = selectedCategory === 'GOODS' && (editing
             ? editing.master.attributes?.goodsTier === 'PRODUCT'
             : searchParams.get('pro') === '1' && isProvider);
-        const config = isProGoods
+        const baseConfig = isProGoods
             ? getProviderGoodsFields(language)
             : getFieldsForType(selectedCategory as ListingType, !!isProvider, language);
+        const config = selectedCategory === 'SERVICE'
+            ? { ...baseConfig, groups: [getServiceReachFields(language, refCodes, isWeChatMiniProgramWebview()), ...baseConfig.groups] }
+            : baseConfig;
 
         return (
             <div className="animate-in fade-in slide-in-from-right-8 duration-500">
@@ -569,6 +565,10 @@ const Publish = () => {
     const renderPreview = () => {
         if (!previewData) return null;
 
+        const category = selectedCategory === 'SERVICE'
+            ? refCodes.find(r => r.codeId === previewData.categoryId)
+            : undefined;
+
         return (
             <div className="animate-in fade-in slide-in-from-bottom-8 duration-500 space-y-6 pb-20">
                 <div className="text-center space-y-2 mb-8">
@@ -592,6 +592,11 @@ const Publish = () => {
                     )}
                     <div className="p-6 space-y-4">
                         <h3 className="text-2xl font-black">{previewData.title as string}</h3>
+                        {category && (
+                            <p className="text-sm font-bold text-primary">
+                                {language === 'zh' ? category.zhName : (category.enName || category.zhName)}
+                            </p>
+                        )}
                         <p className="text-muted-foreground whitespace-pre-wrap leading-relaxed">
                             {previewData.description as string}
                         </p>
@@ -637,7 +642,7 @@ const Publish = () => {
                         <Button
                             variant="outline"
                             className="flex-1 h-14 rounded-2xl font-bold"
-                            onClick={() => setStep(2)}
+                            onClick={handleBack}
                             disabled={isLoadingData}
                         >
                             {t.backToEdit}

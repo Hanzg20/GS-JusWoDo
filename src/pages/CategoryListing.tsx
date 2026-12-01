@@ -5,6 +5,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { useListingStore } from "@/stores/listingStore";
 import { useAuthStore } from "@/stores/authStore";
+import { useProviderStore } from "@/stores/providerStore";
 import { useConfigStore, browseNodeId } from "@/stores/configStore";
 import { ListingCard } from "@/components/ListingCard";
 import { SlidersHorizontal, ArrowDownWideNarrow, Sparkles, Loader2, X } from "lucide-react";
@@ -15,6 +16,9 @@ import { toast } from "sonner";
 import { useEnrichedListings } from "@/hooks/useEnrichedListings";
 import { useShownRefCodes } from "@/hooks/useShownRefCodes";
 import { cn } from "@/lib/utils";
+import { getShownKind, PROVIDER_KINDS } from "@/lib/providerKind";
+import { SERVICE_LANGUAGES } from "@/config/serviceLanguages";
+import { ListingMaster, ProviderKind } from "@/types/domain";
 import { MASCOT_BY_TYPE } from "@/config/mascots";
 
 type SortBy = 'newest' | 'rating' | 'reviews' | 'distance';
@@ -24,6 +28,8 @@ type SortBy = 'newest' | 'rating' | 'reviews' | 'distance';
 // Supabase returns per request. Cards are then shown a page at a time.
 const MAX_RESULTS = 1000;
 const PAGE_SIZE = 48;
+
+const hasLanguage = (item: ListingMaster, id: string) => !!item.attributes?.languages?.includes(id);
 
 // Products and Rentals lost their own homepage pillar tile in the
 // 2026-09-14 3-pillar consolidation (folded into Services and Secondhand
@@ -56,6 +62,7 @@ const CategoryListing = () => {
     const query = searchParams.get('q');
     const { listings, isLoading, searchListings } = useListingStore();
     const { currentUser } = useAuthStore();
+    const { providers } = useProviderStore();
     const { refCodes, language, activeNodeId } = useConfigStore();
     const shownRefCodes = useShownRefCodes();
     const [isSmartSearch, setIsSmartSearch] = useState(true);
@@ -71,6 +78,8 @@ const CategoryListing = () => {
     const [selectedCategoryId, setSelectedCategoryId] = useState<string | undefined>(
         searchParams.get('categoryId') || undefined
     );
+    const [selectedKind, setSelectedKind] = useState<ProviderKind | undefined>();
+    const [selectedLanguage, setSelectedLanguage] = useState<string | undefined>();
     const [sortBy, setSortBy] = useState<SortBy>('newest');
     const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
 
@@ -169,11 +178,37 @@ const CategoryListing = () => {
     // picked (below) that's already precise via the server; an
     // industry-only selection filters client-side across all of that
     // industry's categories instead.
-    const visibleListings = useMemo(() => {
+    const categoryListings = useMemo(() => {
         if (!selectedIndustryId || selectedCategoryId) return sortedListings;
         const categoryIds = new Set(pillarCategories.map(c => c.codeId));
         return sortedListings.filter(item => categoryIds.has(item.categoryId));
     }, [sortedListings, selectedIndustryId, selectedCategoryId, pillarCategories]);
+
+    // Services can also be filtered by who provides them and in which
+    // language. Only choices that match something here are offered, plus the
+    // chosen one so it can be turned off. One identity alone isn't a choice.
+    const isServicePage = type?.toLowerCase() === 'service';
+    const kindByProvider = useMemo(
+        () => new Map(providers.map(p => [p.id, getShownKind(p, true)?.id])),
+        [providers]
+    );
+    const kindsHere = isServicePage ? PROVIDER_KINDS.filter(kind => kind.id === selectedKind
+        || categoryListings.some(item => kindByProvider.get(item.providerId) === kind.id)) : [];
+    const kindOptions = kindsHere.length > 1 || selectedKind ? kindsHere : [];
+    const languageOptions = isServicePage ? SERVICE_LANGUAGES.filter(l => l.id === selectedLanguage
+        || categoryListings.some(item => hasLanguage(item, l.id))) : [];
+    const hasFilters = pillarCategories.length > 0 || kindOptions.length > 0 || languageOptions.length > 0;
+    const filterCount = [selectedCategoryId, selectedKind, selectedLanguage].filter(Boolean).length;
+
+    const visibleListings = useMemo(() => categoryListings.filter(item =>
+        (!selectedKind || kindByProvider.get(item.providerId) === selectedKind)
+        && (!selectedLanguage || hasLanguage(item, selectedLanguage))
+    ), [categoryListings, kindByProvider, selectedKind, selectedLanguage]);
+
+    const chipClass = (isActive: boolean) => cn(
+        "px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors",
+        isActive ? 'bg-primary text-primary-foreground' : 'bg-muted/60 text-muted-foreground hover:bg-muted'
+    );
 
     // Skip the reset on mount — otherwise it immediately wipes out the
     // ?categoryId= deep-link initial state above. Only clear the filters
@@ -187,6 +222,8 @@ const CategoryListing = () => {
         }
         setSelectedCategoryId(undefined);
         setSelectedIndustryId(undefined);
+        setSelectedKind(undefined);
+        setSelectedLanguage(undefined);
     }, [type]);
 
     // A deep-linked categoryId arrives without its parent industry — derive
@@ -244,7 +281,7 @@ const CategoryListing = () => {
     // Back to the first page for a new set of results.
     useEffect(() => {
         setShownCount(PAGE_SIZE);
-    }, [type, query, isSmartSearch, selectedIndustryId, selectedCategoryId, sortBy, activeNodeId]);
+    }, [type, query, isSmartSearch, selectedIndustryId, selectedCategoryId, selectedKind, selectedLanguage, sortBy, activeNodeId]);
 
     const getPageTitle = (type: string | undefined) => {
         // ... (unchanged)
@@ -356,18 +393,18 @@ const CategoryListing = () => {
                                 {language === 'zh' ? '关键词' : 'Keyword'}
                             </Button>
                         </div>
-                        {pillarCategories.length > 0 && (
+                        {hasFilters && (
                             <>
                                 <Separator orientation="vertical" className="h-6 mx-1" />
                                 <Button
-                                    variant={showFilters || selectedCategoryId ? 'default' : 'outline'}
+                                    variant={showFilters || filterCount > 0 ? 'default' : 'outline'}
                                     size="sm"
                                     className="rounded-full h-8"
                                     onClick={() => setShowFilters(v => !v)}
                                 >
                                     <SlidersHorizontal className="w-3 h-3 mr-2" />
                                     {language === 'zh' ? '筛选' : 'Filter'}
-                                    {selectedCategoryId && ' · 1'}
+                                    {filterCount > 0 && ` · ${filterCount}`}
                                 </Button>
                             </>
                         )}
@@ -388,30 +425,64 @@ const CategoryListing = () => {
                     </div>
                 </div>
 
-                {/* Sub-category filter chips — 细分类目, from ref_codes CATEGORY tier */}
-                {showFilters && pillarCategories.length > 0 && (
-                    <div className="container flex flex-wrap gap-2 pt-3">
-                        {selectedCategoryId && (
-                            <button
-                                onClick={() => setSelectedCategoryId(undefined)}
-                                className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-muted text-muted-foreground hover:bg-muted/70 transition-colors"
-                            >
-                                {language === 'zh' ? '清除' : 'Clear'} <X className="w-3 h-3" />
-                            </button>
+                {/* Filters: identity, language, 细分类目 (from ref_codes CATEGORY
+                    tier). Scrolls by itself: this header is sticky, so on a
+                    phone the full list would cover the results. */}
+                {showFilters && hasFilters && (
+                    <div className="max-h-[40vh] overflow-y-auto">
+                        {kindOptions.length > 0 && (
+                            <div className="container flex flex-wrap items-center gap-2 pt-3">
+                                <span className="text-xs text-muted-foreground">{language === 'zh' ? '身份' : 'Provider'}</span>
+                                {kindOptions.map(kind => (
+                                    <button
+                                        key={kind.id}
+                                        onClick={() => setSelectedKind(kind.id === selectedKind ? undefined : kind.id)}
+                                        className={chipClass(selectedKind === kind.id)}
+                                    >
+                                        {language === 'zh' ? kind.zh : kind.en}
+                                    </button>
+                                ))}
+                            </div>
                         )}
-                        {pillarCategories.map(cat => (
-                            <button
-                                key={cat.codeId}
-                                onClick={() => setSelectedCategoryId(cat.codeId === selectedCategoryId ? undefined : cat.codeId)}
-                                className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors ${
-                                    selectedCategoryId === cat.codeId
-                                        ? 'bg-primary text-primary-foreground'
-                                        : 'bg-muted/60 text-muted-foreground hover:bg-muted'
-                                }`}
-                            >
-                                {language === 'zh' ? cat.zhName : (cat.enName || cat.zhName)}
-                            </button>
-                        ))}
+                        {languageOptions.length > 0 && (
+                            <div className="container flex flex-wrap items-center gap-2 pt-3">
+                                <span className="text-xs text-muted-foreground">{language === 'zh' ? '语言' : 'Language'}</span>
+                                {languageOptions.map(l => (
+                                    <button
+                                        key={l.id}
+                                        onClick={() => setSelectedLanguage(l.id === selectedLanguage ? undefined : l.id)}
+                                        className={chipClass(selectedLanguage === l.id)}
+                                    >
+                                        {language === 'zh' ? l.zh : l.en}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                        {(pillarCategories.length > 0 || filterCount > 0) && (
+                            <div className="container flex flex-wrap gap-2 pt-3">
+                                {filterCount > 0 && (
+                                    <button
+                                        onClick={() => {
+                                            setSelectedCategoryId(undefined);
+                                            setSelectedKind(undefined);
+                                            setSelectedLanguage(undefined);
+                                        }}
+                                        className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-muted text-muted-foreground hover:bg-muted/70 transition-colors"
+                                    >
+                                        {language === 'zh' ? '清除' : 'Clear'} <X className="w-3 h-3" />
+                                    </button>
+                                )}
+                                {pillarCategories.map(cat => (
+                                    <button
+                                        key={cat.codeId}
+                                        onClick={() => setSelectedCategoryId(cat.codeId === selectedCategoryId ? undefined : cat.codeId)}
+                                        className={chipClass(selectedCategoryId === cat.codeId)}
+                                    >
+                                        {language === 'zh' ? cat.zhName : (cat.enName || cat.zhName)}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 )}
             </div>

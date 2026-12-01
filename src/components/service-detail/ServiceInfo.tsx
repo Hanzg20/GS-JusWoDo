@@ -4,6 +4,7 @@ import { MediaEmbed } from "@/components/Community/MediaEmbed";
 import { ListingMaster } from "@/types/domain";
 import { getTranslation } from "@/stores/listingStore";
 import { useConfigStore } from "@/stores/configStore";
+import { SERVICE_LANGUAGES } from "@/config/serviceLanguages";
 
 interface ServiceInfoProps {
     master: ListingMaster;
@@ -12,6 +13,7 @@ interface ServiceInfoProps {
 
 export function ServiceInfo({ master, categoryName }: ServiceInfoProps) {
     const { language } = useConfigStore();
+    const languages = SERVICE_LANGUAGES.filter(l => master.attributes?.languages?.includes(l.id));
 
     return (
         <div className="mb-8">
@@ -31,6 +33,13 @@ export function ServiceInfo({ master, categoryName }: ServiceInfoProps) {
             <p className="text-sm font-medium text-muted-foreground leading-relaxed mb-6">
                 {getTranslation(master, 'description')}
             </p>
+
+            {languages.length > 0 && (
+                <p className="text-sm font-medium text-muted-foreground mb-6">
+                    <span className="font-bold text-foreground">{language === 'zh' ? '服务语言：' : 'Languages: '}</span>
+                    {languages.map(l => language === 'zh' ? l.zh : l.en).join(language === 'zh' ? '、' : ', ')}
+                </p>
+            )}
 
             <div className="flex flex-wrap gap-2 mb-8">
                 {master.tags.map(tag => (

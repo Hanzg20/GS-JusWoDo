@@ -1,5 +1,6 @@
 import { ListingItem, ListingMaster } from '@/types/domain';
 import { FormData } from '@/types/listingFields';
+import { browseNodeId, NODE_ALL } from '@/stores/configStore';
 
 // The publish form only holds some of a listing's data. An edit used to
 // rebuild the whole listing from it, which wiped everything else: category,
@@ -21,6 +22,18 @@ const loadedTitle = (master: ListingMaster) => master.titleZh || master.titleEn 
 const loadedDescription = (master: ListingMaster) => master.descriptionZh || master.descriptionEn || '';
 const loadedPricingMode = (master: ListingMaster, items: ListingItem[]) =>
     master.attributes?.pricingMode || items[0]?.pricing.model || '';
+
+const loadedNodeId = (master: ListingMaster) => master.nodeId || NODE_ALL;
+const loadedLanguages = (master: ListingMaster): string[] => master.attributes?.languages || [];
+
+/** The node_id for a "Show In" choice: none means all of Ottawa. */
+export const toNodeId = (choice: string) => (browseNodeId(choice) ?? null) as ListingMaster['nodeId'];
+
+/** Form answers to keep in metadata: all but those with a place of their own. */
+export const toMetadata = (formData: FormData) => {
+    const { categoryId, nodeId, languages, ...answers } = formData;
+    return { ...answers, _formVersion: 'v2', _submittedAt: new Date().toISOString() };
+};
 
 const toSku = (item: ListingItem) => ({
     id: item.id,
@@ -53,6 +66,12 @@ export const toFormData = (master: ListingMaster, items: ListingItem[]): FormDat
         serviceArea: undefined,
         [locationFieldFor(master.type)]: location,
         skus: hasSkuEditor(master.type, master.attributes?.goodsTier) ? items.map(toSku) : undefined,
+        // Only services have these fields.
+        ...(master.type === 'SERVICE' ? {
+            categoryId: master.categoryId || '',
+            nodeId: loadedNodeId(master),
+            languages: loadedLanguages(master),
+        } : {}),
     } as FormData;
 };
 
@@ -69,8 +88,15 @@ export const buildMasterUpdate = (
     const locationChanged = !!formData[field]
         && JSON.stringify(formData[field]) !== JSON.stringify(toFormData(master, items)[field]);
     const pricingMode = formData.pricingMode as string;
+    const isService = master.type === 'SERVICE';
+    const languagesChanged = isService && !!formData.languages
+        && JSON.stringify(formData.languages) !== JSON.stringify(loadedLanguages(master));
 
     return {
+        ...(isService && formData.categoryId && formData.categoryId !== master.categoryId
+            ? { categoryId: formData.categoryId } : {}),
+        ...(isService && formData.nodeId && formData.nodeId !== loadedNodeId(master)
+            ? { nodeId: toNodeId(formData.nodeId) } : {}),
         // New text goes in both languages so translate-listing redoes the
         // other one. Unchanged text keeps its existing translation.
         ...(title !== loadedTitle(master) ? { titleZh: title, titleEn: title } : {}),
@@ -83,12 +109,11 @@ export const buildMasterUpdate = (
         attributes: {
             ...master.attributes,
             ...(pricingMode && pricingMode !== loadedPricingMode(master, items) ? { pricingMode } : {}),
+            ...(languagesChanged ? { languages: formData.languages } : {}),
         },
         metadata: {
             ...master.metadata,
-            ...formData,
-            _formVersion: 'v2',
-            _submittedAt: new Date().toISOString(),
+            ...toMetadata(formData),
         },
     };
 };

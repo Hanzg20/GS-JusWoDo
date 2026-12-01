@@ -3,6 +3,7 @@ import { Shield, Award, MapPin, Star, MessageCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import NavigationButton from "@/components/NavigationButton";
 import { cn } from "@/lib/utils";
+import { getShownKind } from "@/lib/providerKind";
 import { getTranslation } from "@/stores/listingStore";
 import { useConfigStore } from "@/stores/configStore";
 
@@ -20,7 +21,6 @@ export function ServiceProviderCard({ provider, master, distance, isInArea, onCh
     if (!provider) return null;
 
     const t = {
-        merchant: language === 'zh' ? '商家' : 'Merchant',
         neighbor: language === 'zh' ? '邻居' : 'Neighbor',
         vouched: language === 'zh' ? '人担保' : 'Vouched',
         verifiedInsurance: language === 'zh' ? '保险已验证' : 'Verified Insurance',
@@ -28,6 +28,8 @@ export function ServiceProviderCard({ provider, master, distance, isInArea, onCh
         inArea: language === 'zh' ? '您在服务范围内' : 'In Service Area',
         outArea: language === 'zh' ? '超出服务范围' : 'Outside Service Area',
     };
+
+    const shownKind = getShownKind(provider, master.type === 'SERVICE' || master.type === 'CONSULTATION');
 
     return (
         <div className="card-warm p-6 mb-6 shadow-glow border-none relative overflow-hidden">
@@ -51,7 +53,7 @@ export function ServiceProviderCard({ provider, master, distance, isInArea, onCh
                                 {provider.businessNameEn || provider.businessNameZh || provider.name || t.neighbor}
                             </h2>
                             <Badge className="bg-primary/10 text-primary border-none text-[10px] font-black tracking-tighter uppercase px-2 py-0">
-                                {provider.identity === 'MERCHANT' ? t.merchant : t.neighbor}
+                                {shownKind ? (language === 'zh' ? shownKind.zh : shownKind.en) : t.neighbor}
                             </Badge>
                         </div>
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

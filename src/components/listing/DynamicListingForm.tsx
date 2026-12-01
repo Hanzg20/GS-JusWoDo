@@ -30,7 +30,8 @@ const DynamicListingForm: React.FC<DynamicListingFormProps> = ({
             group.fields.forEach(field => {
                 if (data[field.name] === undefined) {
                     // Use suitable defaults based on type
-                    if (field.type === 'checkbox' && field.multiple) data[field.name] = [];
+                    if (field.defaultValue !== undefined) data[field.name] = field.defaultValue;
+                    else if (field.type === 'checkbox' && field.multiple) data[field.name] = [];
                     else if (field.type === 'images') data[field.name] = [];
                     else if (field.type === 'sku-list') data[field.name] = [];
                     else data[field.name] = '';

@@ -2,30 +2,42 @@ import { supabase } from '@/lib/supabase';
 import { ListingMaster, ListingType } from '@/types/domain';
 import { IListingRepository } from '../interfaces';
 import { isWeChatMiniProgramWebview } from '@/lib/wechatShare';
+import { MINI_PROGRAM_CATEGORY_IDS } from '@/config/miniProgramCategories';
+import {
+    categoryHasChinese, categoryHasEnglish, chineseWords, englishWords, NamedCategory, nameHasEnglish
+} from '@/lib/searchNames';
 
 // Legal/finance/medical listings may need extra WeChat 类目, so those marked
-// attributes.hideInMiniProgram are dropped there (never on the website).
-// Done here so every page, search and detail view is covered without
-// changing any of them.
-const isHiddenHere = (row: { attributes?: { hideInMiniProgram?: boolean } | null } | null) =>
-    row?.attributes?.hideInMiniProgram === true && isWeChatMiniProgramWebview();
+// attributes.hideInMiniProgram, and services in a category that isn't allowed
+// there, are dropped in the Mini Program (never on the website). Going by
+// category covers services merchants publish themselves. Done here so every
+// page, search and detail view is covered without changing any of them.
+const SERVICE_TYPES = ['SERVICE', 'CONSULTATION'];
+const isHiddenHere = (row: {
+    type?: string,
+    category_id?: string | null,
+    attributes?: { hideInMiniProgram?: boolean } | null
+} | null) => {
+    if (!row || !isWeChatMiniProgramWebview()) return false;
+    return row.attributes?.hideInMiniProgram === true
+        || (SERVICE_TYPES.includes(row.type || '') && !!row.category_id
+            && !MINI_PROGRAM_CATEGORY_IDS.includes(row.category_id));
+};
+
+// What a search can match besides the description.
+interface NamedRow {
+    title_zh: string | null;
+    title_en: string | null;
+    tags: string[] | null;
+    category_id: string | null;
+    provider_id: string;
+}
 
 // A listing with no neighborhood serves all of Ottawa, so it shows in every one.
 const inNodeOrCitywide = (nodeId: string) => `node_id.eq.${nodeId},node_id.is.null`;
 
-// Postgres can't split Chinese into words, so full-text search only finds a
-// Chinese word that happens to stand alone. Chinese words are matched as
-// substrings instead. Longer runs are usually two-character words joined
-// together, so 汽车维修 also finds 汽车保养维修.
-const chineseWords = (query: string) =>
-    [...new Set((query.match(/\p{Script=Han}+/gu) || []).flatMap(run => {
-        const chars = [...run];
-        if (chars.length < 4 || chars.length % 2) return [run];
-        return Array.from({ length: chars.length / 2 }, (_, i) => chars.slice(i * 2, i * 2 + 2).join(''));
-    }))];
-
-// Chinese matches are filtered and paged in the browser, up to this many.
-const MAX_CHINESE_MATCHES = 1000;
+// Search matches are filtered and paged in the browser, up to this many.
+const MAX_TEXT_MATCHES = 1000;
 
 export class SupabaseListingRepository implements IListingRepository {
     private mapFromDb(row: any): ListingMaster {
@@ -156,7 +168,7 @@ export class SupabaseListingRepository implements IListingRepository {
     async getUsedCategoryIds(): Promise<string[]> {
         const { data, error } = await supabase
             .from('listing_masters')
-            .select('category_id, attributes')
+            .select('type, category_id, attributes')
             .eq('status', 'PUBLISHED')
             .eq('type', 'SERVICE')
             .not('category_id', 'is', null);
@@ -250,7 +262,8 @@ export class SupabaseListingRepository implements IListingRepository {
             const { data: hidden, error: hiddenError } = await supabase
                 .from('listing_masters')
                 .select('id')
-                .eq('attributes->>hideInMiniProgram', 'true');
+                .or('attributes->>hideInMiniProgram.eq.true,'
+                    + `and(type.in.(${SERVICE_TYPES}),category_id.not.in.(${MINI_PROGRAM_CATEGORY_IDS}))`);
             if (hiddenError) throw hiddenError;
             const hiddenIds = new Set((hidden || []).map(row => row.id));
             return (data || []).filter((row: { id: string }) => !hiddenIds.has(row.id)).map(this.mapFromDb);
@@ -258,8 +271,10 @@ export class SupabaseListingRepository implements IListingRepository {
             // Traditional keyword search
             let qb = supabase.from('listing_masters').select('*').eq('status', 'PUBLISHED');
 
-            const words = chineseWords(options.query || '');
-            const named = words.length ? await this.findNamed(words) : [];
+            const categories = options.query ? await this.getNamedCategories() : [];
+            const words = chineseWords(options.query || '', categories);
+            let isNamed: ((row: NamedRow) => boolean) | undefined;
+            const named = words.length ? await this.findNamed(words, categories) : [];
             if (words.length) {
                 // Every word has to match somewhere. Han characters only, so
                 // they're safe inside the filter string.
@@ -271,13 +286,23 @@ export class SupabaseListingRepository implements IListingRepository {
                     if (providerIds.length) anywhere.push(`provider_id.in.(${providerIds.join(',')})`);
                     qb = qb.or(anywhere.join(','));
                 }
+                isNamed = row => named.every(({ word, categoryIds, providerIds }) =>
+                    [row.title_zh, row.title_en, ...(row.tags || [])].some(text => text?.includes(word))
+                    || categoryIds.includes(row.category_id || '')
+                    || providerIds.includes(row.provider_id));
                 // Anything else typed alongside, e.g. the "poke" in "poke 外卖"
                 const rest = (options.query || '').replace(/\p{Script=Han}+/gu, ' ')
                     .match(/[\p{L}\p{N}]+/gu)?.join(' ');
-                if (rest) qb = qb.textSearch('fts_doc', rest, { config: 'simple', type: 'plain' });
+                if (rest) {
+                    const { filter } = await this.findNamedInEnglish(rest, 'plfts', categories);
+                    qb = filter ? qb.or(filter) : qb.textSearch('fts_doc', rest, { config: 'simple', type: 'plain' });
+                }
             } else if (options.query) {
                 // High-performance Full-Text Search using GIN index
-                qb = qb.textSearch('fts_doc', options.query, {
+                const { filter, isNamed: isNamedInEnglish } =
+                    await this.findNamedInEnglish(options.query, 'wfts', categories);
+                isNamed = isNamedInEnglish;
+                qb = filter ? qb.or(filter) : qb.textSearch('fts_doc', options.query, {
                     config: 'simple',
                     type: 'websearch'
                 });
@@ -316,17 +341,14 @@ export class SupabaseListingRepository implements IListingRepository {
                     qb = qb.order('created_at', { ascending: false });
             }
 
-            if (words.length) {
-                const { data, error } = await qb.range(0, MAX_CHINESE_MATCHES - 1);
+            if (isNamed) {
+                const { data, error } = await qb.range(0, MAX_TEXT_MATCHES - 1);
                 if (error) throw error;
                 const rows = (data || []).filter(row => !isHiddenHere(row));
-                // Descriptions share wording (a disclaimer mentions 保险), so
-                // they only count when no title, tag, category or provider
-                // name matches.
-                const byName = rows.filter(row => named.every(({ word, categoryIds, providerIds }) =>
-                    [row.title_zh, row.title_en, ...(row.tags || [])].some(text => text?.includes(word))
-                    || categoryIds.includes(row.category_id)
-                    || providerIds.includes(row.provider_id)));
+                // Descriptions share wording (a disclaimer mentions 保险 and
+                // insurance), so they only count when no title, tag, category
+                // or provider name matches.
+                const byName = rows.filter(isNamed);
                 return (byName.length ? byName : rows)
                     .slice(matchOffset, matchOffset + matchCount)
                     .map(this.mapFromDb);
@@ -341,20 +363,68 @@ export class SupabaseListingRepository implements IListingRepository {
         }
     }
 
+    private namedCategories?: Promise<NamedCategory[]>;
+
+    private getNamedCategories(): Promise<NamedCategory[]> {
+        this.namedCategories ??= (async () => {
+            const { data, error } = await supabase
+                .from('ref_codes')
+                .select('code_id, zh_name, en_name, extra_data')
+                .eq('type', 'CATEGORY');
+            if (error) throw error;
+            return (data || []) as NamedCategory[];
+        })().catch(error => {
+            this.namedCategories = undefined; // try again next time
+            throw error;
+        });
+        return this.namedCategories;
+    }
+
     // For each word, the categories and providers whose name contains it.
-    private async findNamed(words: string[]) {
-        const nameHas = (column: string) => words.map(word => `${column}.ilike.*${word}*`).join(',');
-        const [categories, providers] = await Promise.all([
-            supabase.from('ref_codes').select('code_id, zh_name').eq('type', 'CATEGORY').or(nameHas('zh_name')),
-            supabase.from('provider_profiles').select('id, business_name_zh').or(nameHas('business_name_zh')).limit(100)
-        ]);
-        if (categories.error) throw categories.error;
-        if (providers.error) throw providers.error;
+    private async findNamed(words: string[], categories: NamedCategory[]) {
+        const { data: providers, error } = await supabase
+            .from('provider_profiles')
+            .select('id, business_name_zh')
+            .or(words.map(word => `business_name_zh.ilike.*${word}*`).join(','))
+            .limit(100);
+        if (error) throw error;
         return words.map(word => ({
             word,
-            categoryIds: categories.data.filter(c => c.zh_name?.includes(word)).map(c => c.code_id as string),
-            providerIds: providers.data.filter(p => p.business_name_zh?.includes(word)).map(p => p.id as string)
+            categoryIds: categories.filter(c => categoryHasChinese(c, word)).map(c => c.code_id),
+            providerIds: providers.filter(p => p.business_name_zh?.includes(word)).map(p => p.id as string)
         }));
+    }
+
+    // The English version: a filter that also finds listings by category or
+    // provider name (none if no name matches), and a check for listings that
+    // match by more than their description.
+    private async findNamedInEnglish(text: string, operator: 'plfts' | 'wfts', categories: NamedCategory[]) {
+        const words = englishWords(text);
+        if (!words.length) return {};
+
+        // Letters and digits only, so they're safe inside the filter string.
+        let qb = supabase.from('provider_profiles').select('id, business_name_zh, business_name_en');
+        for (const word of words) qb = qb.or(`business_name_en.ilike.*${word}*,business_name_zh.ilike.*${word}*`);
+        const { data, error } = await qb.limit(100);
+        if (error) throw error;
+
+        const providerIds: string[] = data
+            .filter(p => nameHasEnglish(p.business_name_en, words) || nameHasEnglish(p.business_name_zh, words))
+            .map(p => p.id);
+        const categoryIds = categories.filter(c => categoryHasEnglish(c, words)).map(c => c.code_id);
+
+        return {
+            // englishWords() has ruled out quotes and backslashes in the text.
+            filter: providerIds.length || categoryIds.length ? [
+                `fts_doc.${operator}(simple)."${text}"`,
+                ...(categoryIds.length ? [`category_id.in.(${categoryIds})`] : []),
+                ...(providerIds.length ? [`provider_id.in.(${providerIds})`] : []),
+            ].join(',') : undefined,
+            isNamed: (row: NamedRow) =>
+                nameHasEnglish([row.title_zh, row.title_en, ...(row.tags || [])].join(' '), words)
+                || categoryIds.includes(row.category_id || '')
+                || providerIds.includes(row.provider_id),
+        };
     }
 
     async create(listing: Omit<ListingMaster, 'id' | 'createdAt' | 'updatedAt'>): Promise<ListingMaster> {

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { ProviderProfile } from '@/types/domain';
+import { ProviderKind, ProviderProfile, User } from '@/types/domain';
 
 interface ProviderState {
     providers: ProviderProfile[];
@@ -7,7 +7,7 @@ interface ProviderState {
     getProviderById: (id: string) => ProviderProfile | undefined;
     fetchProviderProfile: (id: string) => Promise<ProviderProfile | null>;
     updateProviderProfile: (id: string, data: Partial<ProviderProfile>) => Promise<void>;
-    upgradeToProvider: (userId: string, data: { identity: 'NEIGHBOR' | 'MERCHANT', nameZh: string, nameEn?: string, location: any }) => Promise<void>;
+    upgradeToProvider: (userId: string, data: { identity: 'NEIGHBOR' | 'MERCHANT', providerKind: ProviderKind, nameZh: string, nameEn?: string, location: any }) => Promise<void>;
 }
 
 export const useProviderStore = create<ProviderState>((set, get) => ({
@@ -51,26 +51,34 @@ export const useProviderStore = create<ProviderState>((set, get) => ({
 
         const repo = repositoryFactory.getProviderRepository();
 
-        // 1. Create Provider Profile
-        const newProvider = await repo.create({
-            userId,
+        // 1. Create the provider profile. Anyone who has posted an item or
+        // task already has one (see createListing) that owns those listings,
+        // so it's updated instead.
+        const user = useAuthStore.getState().currentUser;
+        const profile = {
             identity: data.identity,
+            providerKind: data.providerKind,
             businessNameZh: data.nameZh,
             businessNameEn: data.nameEn,
+            location: data.location,
+        };
+        const provider = user?.providerProfileId ? await repo.update(user.providerProfileId, profile) : await repo.create({
+            ...profile,
+            userId,
             isVerified: false, // Pending verification
             verificationLevel: 1,
             badges: [],
             stats: { totalOrders: 0, totalIncome: 0, averageRating: 0, reviewCount: 0 },
-            location: data.location,
             isActive: true
         });
 
-        // 2. Update User Profile (Add Role)
+        // 2. Update User Profile (add the role, keeping any others)
+        const roles: User['roles'] = [...new Set<User['roles'][number]>([...(user?.roles || ['BUYER']), 'PROVIDER'])];
         const { error: userError } = await supabase
             .from('user_profiles')
             .update({
-                provider_profile_id: newProvider.id,
-                roles: ['BUYER', 'PROVIDER'] // Append provider role
+                provider_profile_id: provider.id,
+                roles
             })
             .eq('id', userId);
 
@@ -80,8 +88,8 @@ export const useProviderStore = create<ProviderState>((set, get) => ({
         const authStore = useAuthStore.getState();
         if (authStore.currentUser) {
             authStore.updateUser({
-                roles: ['BUYER', 'PROVIDER'],
-                providerProfileId: newProvider.id,
+                roles,
+                providerProfileId: provider.id,
                 isVerifiedProvider: true
             });
         }

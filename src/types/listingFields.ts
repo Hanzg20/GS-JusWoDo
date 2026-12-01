@@ -42,6 +42,7 @@ export interface FieldValidation {
 export interface FieldOption {
     value: string;
     label: string;
+    group?: string; // Heading it's listed under (select only)
     disabled?: boolean;
 }
 

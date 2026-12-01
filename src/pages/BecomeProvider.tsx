@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Store, Shield, Zap, Check, ArrowLeft, Building2, User } from "lucide-react";
+import { Store, Shield, Zap, ArrowLeft, Building2, User, Landmark, GraduationCap } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -8,9 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuthStore } from "@/stores/authStore";
 import { useProviderStore } from "@/stores/providerStore";
-import { useConfigStore, writeNodeId } from "@/stores/configStore";
+import { useConfigStore, browseNodeId } from "@/stores/configStore";
 import { NodePicker } from "@/components/NodePicker";
 import { toast } from "sonner";
+import { PROVIDER_KINDS } from "@/lib/providerKind";
+import { cn } from "@/lib/utils";
+import { ProviderKind } from "@/types/domain";
+
+const KIND_ICONS = { BUSINESS: Building2, ORGANIZATION: Landmark, PROFESSIONAL: GraduationCap, INDEPENDENT: User };
 
 const BecomeProvider = () => {
     const navigate = useNavigate();
@@ -23,7 +28,7 @@ const BecomeProvider = () => {
     const [submitting, setSubmitting] = useState(false);
 
     const [formData, setFormData] = useState({
-        identity: 'NEIGHBOR' as 'NEIGHBOR' | 'MERCHANT',
+        providerKind: '' as ProviderKind | '',
         nameZh: '',
         nameEn: '',
         nodeId: '',
@@ -34,17 +39,20 @@ const BecomeProvider = () => {
             setFormData(prev => ({
                 ...prev,
                 nameZh: currentUser.name || '',
-                nodeId: prev.nodeId || currentUser.nodeId || writeNodeId(activeNodeId),
+                nodeId: prev.nodeId || currentUser.nodeId || browseNodeId(activeNodeId) || '',
             }));
         }
     }, [currentUser, activeNodeId]);
 
-    // If already a provider, redirect
+    // If already a provider, redirect. Not isVerifiedProvider: that's also true
+    // for anyone who has posted an item or task, and the dashboard sends them
+    // back here.
+    const isProvider = !!currentUser?.roles?.includes('PROVIDER');
     useEffect(() => {
-        if (currentUser?.isVerifiedProvider) {
+        if (isProvider) {
             navigate('/provider/dashboard');
         }
-    }, [currentUser, navigate]);
+    }, [isProvider, navigate]);
 
     const handleStart = () => {
         if (!currentUser) {
@@ -57,6 +65,11 @@ const BecomeProvider = () => {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!currentUser) return;
+        const kind = PROVIDER_KINDS.find(k => k.id === formData.providerKind);
+        if (!kind) {
+            toast.error(isZh ? '请选择你的身份' : 'Please choose what describes you');
+            return;
+        }
 
         setSubmitting(true);
         try {
@@ -69,7 +82,8 @@ const BecomeProvider = () => {
             const nodeExtra = node?.extraData || {};
 
             await upgradeToProvider(currentUser.id, {
-                identity: formData.identity,
+                identity: kind.identity,
+                providerKind: kind.id,
                 nameZh: formData.nameZh,
                 nameEn: formData.nameEn,
                 location: {
@@ -150,22 +164,26 @@ const BecomeProvider = () => {
 
                         <form onSubmit={handleSubmit} className="space-y-6">
                             <div className="grid grid-cols-2 gap-4">
-                                <div
-                                    onClick={() => setFormData(d => ({ ...d, identity: 'NEIGHBOR' }))}
-                                    className={`cursor-pointer p-4 rounded-xl border-2 transition-all ${formData.identity === 'NEIGHBOR' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
-                                >
-                                    <User className="w-6 h-6 mb-2 text-primary" />
-                                    <div className="font-bold">{isZh ? '邻居' : 'Neighbor'}</div>
-                                    <div className="text-xs text-muted-foreground">{isZh ? '个人提供服务' : 'Individual providing services'}</div>
-                                </div>
-                                <div
-                                    onClick={() => setFormData(d => ({ ...d, identity: 'MERCHANT' }))}
-                                    className={`cursor-pointer p-4 rounded-xl border-2 transition-all ${formData.identity === 'MERCHANT' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
-                                >
-                                    <Building2 className="w-6 h-6 mb-2 text-primary" />
-                                    <div className="font-bold">{isZh ? '商家' : 'Business'}</div>
-                                    <div className="text-xs text-muted-foreground">{isZh ? '专业机构或店铺' : 'Professional entity or shop'}</div>
-                                </div>
+                                {PROVIDER_KINDS.map(kind => {
+                                    const Icon = KIND_ICONS[kind.id];
+                                    const isSelected = formData.providerKind === kind.id;
+                                    return (
+                                        <button
+                                            key={kind.id}
+                                            type="button"
+                                            aria-pressed={isSelected}
+                                            onClick={() => setFormData(d => ({ ...d, providerKind: kind.id }))}
+                                            className={cn(
+                                                'text-left p-4 rounded-xl border-2 transition-all',
+                                                isSelected ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'
+                                            )}
+                                        >
+                                            <Icon className="w-6 h-6 mb-2 text-primary" />
+                                            <div className="font-bold">{isZh ? kind.zh : kind.en}</div>
+                                            <div className="text-xs text-muted-foreground">{isZh ? kind.hintZh : kind.hintEn}</div>
+                                        </button>
+                                    );
+                                })}
                             </div>
 
                             <div className="space-y-2">

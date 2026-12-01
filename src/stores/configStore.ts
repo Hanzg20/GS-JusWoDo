@@ -20,15 +20,6 @@ export function browseNodeId(nodeId: string): string | undefined {
     return nodeId === NODE_ALL ? undefined : nodeId;
 }
 
-// The inverse case: publish/register flows need one real node_id to write,
-// even when activeNodeId is currently NODE_ALL — writing the literal
-// string "ALL" as a node_id would create a listing/profile nothing ever
-// queries for again. Falls back to the same NODE_LEES default these flows
-// already used before NODE_ALL existed.
-export function writeNodeId(nodeId: string): string {
-    return nodeId === NODE_ALL ? 'NODE_LEES' : nodeId;
-}
-
 // Wide enough to cover Ottawa-Gatineau and surrounding rural fringes, tight
 // enough to exclude Montreal (~190km) or Toronto (~400km). Used by
 // MapDiscovery.tsx as its default search radius — the pilot's whole listing
