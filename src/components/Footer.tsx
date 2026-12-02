@@ -24,7 +24,7 @@ const Footer = () => {
     privacy: language === 'zh' ? '隐私政策' : 'Privacy',
     terms: language === 'zh' ? '服务条款' : 'Terms',
 
-    slogan: language === 'zh' ? '连接邻里，发现专业，让生活更轻松' : 'Connecting neighbors, surfacing pros, making life easier.',
+    slogan: language === 'zh' ? '连接邻里 · 发现专业。邻居点评，渥帮核实。' : 'Connect · Help · Grow. Reviewed by neighbours, checked by JWD.',
     brandName: language === 'zh' ? '渥帮 JWD' : 'JustWeDo',
     copyright: language === 'zh' ? '© 2026 金宏天科技. 版权所有' : '© 2026 GoldSky Tech. All rights reserved.',
   };

@@ -24,15 +24,14 @@ const SEO = ({
 
     // Defaults
     const siteName = language === 'zh' ? '渥帮 JWD' : 'JustWeDo Ottawa & Kanata';
-    // Official brand copy, finalized 2026-09-15 — primary title + 品牌副标
-    // + English brand slogan are the source of truth; don't drift from
-    // this wording without the user revisiting it again.
+    // Brand copy chosen by the user on 2026-12-02. index.html repeats it for
+    // crawlers that don't run JS; keep both in sync.
     const defaultTitle = language === 'zh'
-        ? '渥帮 · 首都地区便民社区平台 | 连接邻里 · 发现专业'
-        : 'JWD · Ottawa–Gatineau Community Services Platform | Connect · Help · Grow';
+        ? '找靠谱的人，来渥帮 | 连接邻里 · 发现专业'
+        : 'JustWeDo (JWD) · Find someone reliable in Ottawa | Connect · Help · Grow';
     const defaultDescription = language === 'zh'
-        ? '汇聚 Ottawa–Gatineau 的本地资源、专业服务与社区活动，让生活更简单。'
-        : 'Gathering local resources, professional services, and community events across Ottawa–Gatineau — making everyday life simpler.';
+        ? '首都地区的邻里口碑圈：找服务看邻居点评和渥帮人工核实的资质，也能问邻居、淘二手。不卖排名。'
+        : "Ottawa–Gatineau's neighbour-trusted guide: find services with neighbour reviews and licences checked by JWD, ask neighbours, or buy second-hand. Rankings are never for sale.";
     const defaultImage = 'https://www.justwedo.com/pwa-icons/icon-512x512.png';
     const siteUrl = 'https://www.justwedo.com';
 
@@ -41,7 +40,7 @@ const SEO = ({
         '渥太华本地服务', 'Kanata 邻里互助', '渥太华清洁', '渥太华维修',
         '渥太华铲雪', 'Ottawa community help', 'JustWeDo', '渥帮',
         'Gatineau community services', 'Ottawa-Gatineau', 'National Capital Region services',
-        '加蒂诺', '首都地区便民'
+        '加蒂诺', '渥太华点评', 'Ottawa reviews'
     ];
 
     const allKeywords = Array.from(new Set([...defaultKeywords, ...keywords]));

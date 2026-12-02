@@ -40,7 +40,7 @@ const Header = ({ hideBrand = false }: { hideBrand?: boolean }) => {
     // city name left to the tagline alone. Chinese brand is just "渥帮" —
     // "JWD" is the English-side name, redundant/unreadable-as-a-word here.
     brandName: language === 'zh' ? '渥帮' : 'JWD',
-    tagline: language === 'zh' ? '让生活更轻松' : 'Make Life Easier',
+    tagline: language === 'zh' ? '邻里口碑圈' : 'Neighbour-trusted',
   };
 
   return (

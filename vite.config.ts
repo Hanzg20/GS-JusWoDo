@@ -28,7 +28,7 @@ export default defineConfig(({ mode }) => {
       manifest: {
         name: '渥帮 JWD',
         short_name: '渥帮',
-        description: 'JustWeDo - 渥太华本地互助社区',
+        description: '渥帮 JustWeDo - 找靠谱的人，来渥帮。邻居点评，渥帮核实。',
         theme_color: '#8B5CF6',
         background_color: '#ffffff',
         display: 'standalone',
