@@ -5,11 +5,11 @@ import { Check, Map } from "lucide-react";
 import { Link } from "react-router-dom";
 import { isWeChatMiniProgramWebview } from "@/lib/wechatShare";
 
-// Brand copy (user, 2026-12-02): what JWD is for, why to trust it, and the
-// warm brand line. Keep these three together.
+// Brand copy (user, 2026-12-02): what JWD is for, and why to trust it. The
+// warm line 生活有事渥帮来帮，邻里有问大家来答 now lives in the footer.
 const COPY = {
-    zh: { title: '找靠谱的人，来渥帮', subtitle: '邻居点评，渥帮核实。', slogan: '生活有事渥帮来帮，邻里有问大家来答', promises: ['不卖排名', '资质人工核实', '点评来自真打过交道的邻居'] },
-    en: { title: 'Find someone reliable? Come to JWD.', subtitle: 'Reviewed by neighbours. Checked by JWD.', slogan: 'Good neighbours, close to home', promises: ['Rankings are never for sale', 'Licences checked by hand', 'Reviews from people who dealt with them'] },
+    zh: { title: '找靠谱的人，来渥帮', subtitle: '邻居点评，渥帮核实。', promises: ['不卖排名', '资质查清', '真实点评'] },
+    en: { title: 'Find someone reliable? Come to JWD.', subtitle: 'Reviewed by neighbours. Checked by JWD.', promises: ['No paid rankings', 'Licences checked', 'Genuine reviews'] },
 };
 
 /** Positioning, search, then the three main ways in. Nothing paid or auto-playing. */
@@ -52,12 +52,6 @@ export function BentoHero() {
                         <Map className="w-4 h-4" />
                     </Link>
                 </div>
-
-                {/* Warm one-line slogan — traded away the quick-search pills that
-                    used to live here (House Cleaning/Snow Removal/etc. shortcuts)
-                    in favor of something that says what JWD actually is: neighbors
-                    helping neighbors, not just a services directory. */}
-                <p className="text-center text-sm font-semibold text-primary">{c.slogan}</p>
 
                 {showPromises && (
                     <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs sm:text-sm font-semibold text-slate-700" data-home-promises>

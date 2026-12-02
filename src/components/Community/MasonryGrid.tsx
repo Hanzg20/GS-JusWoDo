@@ -7,11 +7,13 @@ import './masonry-grid.css';
 interface MasonryGridProps {
   posts: CommunityPost[];
   isLoading?: boolean;
+  /** Column counts by max width; defaults to 3 on desktop, 2 below 1024px. */
+  columns?: Record<string, number>;
 }
 
-export const MasonryGrid = ({ posts, isLoading }: MasonryGridProps) => {
+export const MasonryGrid = ({ posts, isLoading, columns }: MasonryGridProps) => {
   // 响应式列数配置
-  const breakpointColumns = {
+  const breakpointColumns = columns ?? {
     default: 3,   // 桌面: 3列 (>1024px)
     1024: 2,      // 平板: 2列 (768-1024px)
     768: 2,       // 移动: 2列 (<768px)

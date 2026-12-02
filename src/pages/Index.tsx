@@ -26,7 +26,9 @@ import { HOME_HIDDEN_CATEGORY_IDS, HOME_HIDDEN_POST_IDS } from "@/config/homeHid
 import { ListingMaster } from "@/types/domain";
 
 const CARDS_PER_SECTION = 4;
-const POSTS_SHOWN = 6;
+const POSTS_SHOWN = 8;
+// Same widths as the listing cards above: 4 across on desktop, 2 on phones.
+const HOME_POST_COLUMNS = { default: 4, 1024: 3, 768: 2 };
 const HOT_TONE = '8 78% 44%';
 
 const isSecondhand = (l: ListingMaster) => l.type === 'GOODS' && l.attributes?.goodsTier !== 'PRODUCT';
@@ -219,7 +221,7 @@ const Index = () => {
               tone={DEFAULT_TONE}
               to="/community"
             >
-              <MasonryGrid posts={homePosts.slice(0, POSTS_SHOWN)} />
+              <MasonryGrid posts={homePosts.slice(0, POSTS_SHOWN)} columns={HOME_POST_COLUMNS} />
             </HomeSection>
           )}
         </div>
