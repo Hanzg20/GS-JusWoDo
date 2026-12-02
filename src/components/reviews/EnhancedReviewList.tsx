@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Star, ThumbsUp, Heart, MessageSquare, ShieldCheck, Flag, MoreHorizontal, Loader2, PenLine } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { dimensionLabel, reviewSourceLabel } from '@/config/reviewLabels';
+import { dimensionLabel } from '@/config/reviewLabels';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
@@ -157,11 +157,6 @@ export const EnhancedReviewList: React.FC<EnhancedReviewListProps> = ({ listingI
                                         {format(new Date(review.createdAt), 'MMM dd')}
                                     </span>
                                 </div>
-                                {reviewSourceLabel(review.source, isZh) && (
-                                    <p className="text-[11px] font-semibold text-emerald-700" data-review-source={review.source}>
-                                        {reviewSourceLabel(review.source, isZh)}
-                                    </p>
-                                )}
                                 <div className="flex items-center gap-1 mt-0.5">
                                     {[1, 2, 3, 4, 5].map((s) => (
                                         <Star key={s} className={`w-3 h-3 ${s <= review.rating ? 'fill-secondary text-secondary' : 'text-muted/30'}`} />

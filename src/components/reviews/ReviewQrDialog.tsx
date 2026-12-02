@@ -23,8 +23,7 @@ interface ReviewQrDialogProps {
 // that customers scan to leave a review directly, no prior "verified
 // order" required — this is JWD's equivalent, pointed at
 // /leave-review/:listingId?k=<invite code> (see LeaveReview.tsx). The code
-// is what lets a customer who never chatted on JWD review; such reviews are
-// labelled "商户邀请" so readers can weigh them. The "download" action
+// is what lets a customer who never chatted on JWD review. The "download" action
 // produces a printable card (ReviewPosterCard) rather than a bare QR image
 // — a QR code with no context sitting on a counter gets ignored; a
 // headline and a reason to bother is what actually gets scanned.
@@ -115,8 +114,8 @@ export function ReviewQrDialog({ listingId, listingTitle, businessName, open, on
                     </DialogTitle>
                     <DialogDescription>
                         {isZh
-                            ? `把这张海报打印出来或分享给客户，扫码就能为「${listingTitle}」写点评，不需要先在渥帮上聊过。这些点评会标注“商户邀请”。`
-                            : `Print this card or share it with customers — they can review "${listingTitle}" without chatting on JWD first. These reviews are labelled "Invited by the provider".`}
+                            ? `把这张海报打印出来或分享给客户，扫码就能为「${listingTitle}」写点评，不需要先在渥帮上聊过。`
+                            : `Print this card or share it with customers — they can review "${listingTitle}" without chatting on JWD first.`}
                     </DialogDescription>
                 </DialogHeader>
 

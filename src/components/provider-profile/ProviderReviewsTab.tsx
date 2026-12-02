@@ -6,7 +6,6 @@ import { Star } from "lucide-react";
 import { Review, ListingMaster } from "@/types/domain";
 import { getTranslation } from "@/stores/listingStore";
 import { useConfigStore } from "@/stores/configStore";
-import { reviewSourceLabel } from "@/config/reviewLabels";
 
 interface ProviderReviewsTabProps {
     reviews: Review[];
@@ -59,11 +58,6 @@ export function ProviderReviewsTab({ reviews, listings }: ProviderReviewsTabProp
                                         <span className="text-xs text-muted-foreground">
                                             {new Date(review.createdAt).toLocaleDateString()}
                                         </span>
-                                        {reviewSourceLabel(review.source, language === 'zh') && (
-                                            <span className="text-xs font-semibold text-emerald-700">
-                                                · {reviewSourceLabel(review.source, language === 'zh')}
-                                            </span>
-                                        )}
                                     </div>
                                 </div>
                             </div>

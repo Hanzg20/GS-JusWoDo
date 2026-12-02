@@ -16,8 +16,7 @@ import { toast } from "sonner";
 // Admin: review QR codes for merchants whose accounts we still run (the
 // dinner merchants), or for any listing. The same QR dialog and poster a
 // provider gets in 我的发布; codes come from get_review_invite_code(), which
-// admins may call for any listing. Reviews through these codes are labelled
-// "商户邀请".
+// admins may call for any listing.
 
 type Scope = 'managed' | 'all';
 interface Row { listing: ListingMaster; provider?: ProviderProfile; title: string; business: string }
@@ -123,7 +122,7 @@ const AdminReviewQr = () => {
                 <div>
                     <h1 className="text-2xl font-black">点评二维码</h1>
                     <p className="text-sm text-muted-foreground mt-1">
-                        给商户打印“来渥帮点评”立牌。扫码的客人不用先在渥帮聊过就能写点评，这些点评会标注“商户邀请”。
+                        给商户打印“来渥帮点评”立牌。扫码的客人不用先在渥帮聊过就能写点评。
                     </p>
                 </div>
 
