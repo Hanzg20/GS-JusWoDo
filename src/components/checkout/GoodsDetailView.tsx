@@ -8,6 +8,7 @@ import { getTranslation } from "@/stores/listingStore";
 import { useConfigStore } from "@/stores/configStore";
 import { ShareSheet } from "@/components/common/ShareSheet";
 import { MediaEmbed } from "@/components/Community/MediaEmbed";
+import { EnhancedReviewList } from "@/components/reviews/EnhancedReviewList";
 
 interface GoodsDetailViewProps {
     master: ListingMaster;
@@ -195,6 +196,13 @@ export const GoodsDetailView = ({ master, item, items = [], provider, onBuy, onC
                             </p>
                         </div>
                     </Link>
+                </div>
+
+                <div className="card-warm p-6 mb-4" data-goods-reviews>
+                    <EnhancedReviewList
+                        listingId={master.id}
+                        providerUserId={(provider && "userId" in provider) ? provider.userId : (provider as User | undefined)?.id}
+                    />
                 </div>
             </div>
 
