@@ -11,8 +11,12 @@ import {
     ChevronDown,
     ArrowRight,
     UserPlus,
-    Lock
+    Lock,
+    Copy
 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { getShareUrl } from "@/utils/url";
 import { Button } from "@/components/ui/button";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuthStore } from "@/stores/authStore";
@@ -40,7 +44,12 @@ const Login = () => {
     // mini-program page that calls wx.login() — see
     // JustWeDo-MiniProgram/pages/wechat-login/).
     const inMiniProgram = isWeChatMiniProgramWebview();
-    const showWeChatLogin = isWeChatBrowser();
+    // WeChat sign-in (公众号网页授权) only completes inside WeChat. Other
+    // browsers still see the WeChat button; it explains how to open JWD in
+    // WeChat (scan or copy the link) instead of failing.
+    const inWeChat = isWeChatBrowser();
+    const showWeChatLogin = true;
+    const [weChatHelpOpen, setWeChatHelpOpen] = useState(false);
     // Google/Apple sign-in redirect to accounts.google.com / appleid.apple.com
     // — neither can ever be on the web-view's 业务域名 whitelist, so tapping
     // either inside the Mini Program hits the exact same "无法打开该页面"
@@ -292,6 +301,10 @@ const Login = () => {
     // no wx.login() of its own, so the tap has to hand off to that native
     // page instead of logging in directly from here.
     const handleWeChatLoginClick = async () => {
+        if (!inMiniProgram && !inWeChat) {
+            setWeChatHelpOpen(true);
+            return;
+        }
         if (!agreedToTerms) {
             setError(t.errNoConsent);
             toast.error(t.errNoConsent);
@@ -782,6 +795,43 @@ const Login = () => {
                     </div>
                 </div>
             </motion.div>
+            <Dialog open={weChatHelpOpen} onOpenChange={setWeChatHelpOpen}>
+                <DialogContent className="sm:max-w-sm rounded-3xl" data-wechat-help>
+                    <DialogHeader>
+                        <DialogTitle>{language === 'zh' ? '用微信登录' : 'Sign in with WeChat'}</DialogTitle>
+                        <DialogDescription>
+                            {language === 'zh'
+                                ? '微信登录要在微信里打开渥帮。用手机微信扫下面的码，或者复制链接到微信里打开。'
+                                : 'WeChat sign-in works inside WeChat. Scan this code with WeChat on your phone, or copy the link and open it in WeChat.'}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex flex-col items-center gap-4 py-2">
+                        <div className="hidden sm:block bg-white p-3 rounded-2xl border">
+                            <QRCodeSVG value={getShareUrl('/login')} size={180} />
+                        </div>
+                        <Button
+                            variant="outline"
+                            className="w-full rounded-xl font-bold"
+                            onClick={async () => {
+                                try {
+                                    await navigator.clipboard.writeText(getShareUrl('/login'));
+                                    toast.success(language === 'zh' ? '链接已复制，到微信里粘贴打开' : 'Link copied. Paste it in WeChat to open.');
+                                } catch {
+                                    toast.error(language === 'zh' ? '复制失败' : 'Copy failed');
+                                }
+                            }}
+                        >
+                            <Copy className="w-4 h-4 mr-2" />
+                            {language === 'zh' ? '复制登录链接' : 'Copy sign-in link'}
+                        </Button>
+                        <p className="text-xs text-muted-foreground text-center">
+                            {language === 'zh'
+                                ? '扫码后是在手机上登录。在这台设备上，可以用手机号、邮箱、Google 或 Apple 登录。'
+                                : 'Scanning signs you in on your phone. On this device, use phone, email, Google or Apple.'}
+                        </p>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 };

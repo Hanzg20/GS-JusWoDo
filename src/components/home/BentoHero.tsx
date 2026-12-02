@@ -54,7 +54,7 @@ export function BentoHero() {
                 </div>
 
                 {showPromises && (
-                    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs sm:text-sm font-semibold text-slate-700" data-home-promises>
+                    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs sm:text-sm font-semibold text-primary" data-home-promises>
                         {c.promises.map(p => (
                             <li key={p} className="flex items-center gap-1"><Check className="w-3.5 h-3.5 text-primary" aria-hidden />{p}</li>
                         ))}
