@@ -21,6 +21,7 @@ const ResetPassword = lazy(() => import("../pages/ResetPassword"));
 const Chat = lazy(() => import("../pages/Chat"));
 const AdminMessages = lazy(() => import("../pages/admin/AdminMessages"));
 const AdminKnowledgeBase = lazy(() => import("../pages/admin/AdminKnowledgeBase"));
+const AdminCredentials = lazy(() => import("../pages/admin/AdminCredentials"));
 const Orders = lazy(() => import("../pages/Orders"));
 const OrderDetail = lazy(() => import("../pages/OrderDetail"));
 const Cart = lazy(() => import("../pages/Cart"));
@@ -72,6 +73,7 @@ export const AnimatedRoutes = () => {
                     <Route path="/chat" element={<PageTransition><Chat /></PageTransition>} />
                     <Route path="/admin/messages" element={<PageTransition><AdminMessages /></PageTransition>} />
                     <Route path="/admin/knowledge-base" element={<PageTransition><AdminKnowledgeBase /></PageTransition>} />
+                    <Route path="/admin/credentials" element={<PageTransition><AdminCredentials /></PageTransition>} />
                     {/* Merchants are regular listings now; keeps already-shared links working. */}
                     <Route path="/directory" element={<Navigate to="/category/service" replace />} />
                     <Route path="/messages" element={<PageTransition><Chat /></PageTransition>} />

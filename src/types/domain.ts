@@ -104,11 +104,18 @@ export type ProviderKind = 'BUSINESS' | 'ORGANIZATION' | 'PROFESSIONAL' | 'INDEP
 
 export interface ProfessionalCredential extends BaseEntity {
   providerId: string;
-  type: 'LAWYER' | 'REAL_ESTATE_AGENT' | 'HVAC' | 'ELECTRICIAN' | 'ACCOUNTANT' | 'HEALTHPRO' | 'OTHER';
-  licenseNumber: string;
+  /** A key of CREDENTIAL_TYPES (src/config/credentialTypes.ts). */
+  type: string;
+  licenseNumber?: string;
   jurisdiction: string;
   status: 'VERIFIED' | 'PENDING' | 'EXPIRED' | 'REJECTED';
   verifiedAt?: string;
+  /** Where it was checked, e.g. RECO. */
+  registry?: string;
+  /** What matched, in plain words. */
+  checkedWhat?: string;
+  /** Licence expiry or next recheck date (YYYY-MM-DD). */
+  expiresAt?: string;
   extraData?: Record<string, any>;
 }
 

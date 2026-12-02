@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Clock, Award, MapPin } from "lucide-react";
 import { ProviderProfile } from "@/types/domain";
 import { useConfigStore } from "@/stores/configStore";
+import { CredentialDetails } from "./VerifiedCredentials";
 
 interface ProviderAboutTabProps {
     provider: ProviderProfile;
@@ -41,6 +42,8 @@ export function ProviderAboutTab({ provider, yearsActive }: ProviderAboutTabProp
                         {t.activeFor} {yearsActive} {yearsActive > 1 ? t.years : t.year}
                     </p>
                 </div>
+
+                <CredentialDetails provider={provider} zh={language === 'zh'} />
 
                 {provider.licenseInfo && (
                     <div>

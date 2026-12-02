@@ -42,7 +42,10 @@ export class SupabaseProviderRepository implements IProviderRepository {
                 licenseNumber: c.license_number,
                 jurisdiction: c.jurisdiction,
                 status: c.status,
-                verifiedAt: c.verified_at
+                verifiedAt: c.verified_at,
+                registry: c.registry || undefined,
+                checkedWhat: c.checked_what || undefined,
+                expiresAt: c.expires_at || undefined
             })) : undefined
         };
     }

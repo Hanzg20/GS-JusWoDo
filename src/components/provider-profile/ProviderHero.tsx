@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { ProviderProfile } from "@/types/domain";
 import { useConfigStore } from "@/stores/configStore";
+import { CredentialSummary } from "./VerifiedCredentials";
 
 interface ProviderHeroProps {
     provider: ProviderProfile;
@@ -81,6 +82,8 @@ export function ProviderHero({
                     <p className="text-muted-foreground mb-4 max-w-2xl">
                         {description || t.defaultBio}
                     </p>
+
+                    <CredentialSummary provider={provider} zh={language === 'zh'} />
 
                     {/* Stats Row */}
                     <div className="flex flex-wrap gap-6 mb-6">

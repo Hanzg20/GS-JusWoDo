@@ -107,7 +107,6 @@ export const CommunityCardV2 = ({ post, onDoubleTap }: CommunityCardV2Props) => 
 
   const typeConfig = getTypeConfig();
   const coverImage = post.images[0] || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&auto=format&fit=crop&q=60';
-  const hasMultipleImages = post.images.length > 1;
 
   // 共识等级样式配置
   const getConsensusLevelConfig = (level: ConsensusLevel) => {
@@ -160,13 +159,6 @@ export const CommunityCardV2 = ({ post, onDoubleTap }: CommunityCardV2Props) => 
               </Badge>
             )}
           </div>
-
-          {/* Image Count Indicator - Top right */}
-          {hasMultipleImages && (
-            <div className="absolute top-2 right-2 z-20 bg-black/30 backdrop-blur-md text-white text-[9px] px-1.5 py-0.5 rounded-full font-bold">
-              {post.images.length}
-            </div>
-          )}
 
           {/* Price Hint Overlay - Bottom left */}
           {post.priceHint && (

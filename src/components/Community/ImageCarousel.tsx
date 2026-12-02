@@ -8,6 +8,11 @@ import { thumbUrl } from '@/lib/imageUrl';
 // Tapping opens the post detail, which loads the full image.
 const CARD_WIDTH = 480;
 
+// Every slide takes the first photo's shape, so a wide first photo never sits
+// above a blank area sized for a taller one. Kept between 4:5 and 16:9.
+const DEFAULT_RATIO = 4 / 5;
+const clampRatio = (r: number) => Math.min(16 / 9, Math.max(4 / 5, r));
+
 interface ImageCarouselProps {
   images: string[];
   onImageClick?: (index: number) => void;
@@ -24,6 +29,7 @@ export const ImageCarousel = ({ images, onImageClick, showArrows = true }: Image
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
   const [isImageLoaded, setIsImageLoaded] = useState<Record<number, boolean>>({});
+  const [ratio, setRatio] = useState(DEFAULT_RATIO);
 
   const scrollPrev = useCallback(() => {
     if (emblaApi) emblaApi.scrollPrev();
@@ -31,10 +37,6 @@ export const ImageCarousel = ({ images, onImageClick, showArrows = true }: Image
 
   const scrollNext = useCallback(() => {
     if (emblaApi) emblaApi.scrollNext();
-  }, [emblaApi]);
-
-  const scrollTo = useCallback((index: number) => {
-    if (emblaApi) emblaApi.scrollTo(index);
   }, [emblaApi]);
 
   const onSelect = useCallback(() => {
@@ -96,12 +98,12 @@ export const ImageCarousel = ({ images, onImageClick, showArrows = true }: Image
   return (
     <div className="relative w-full group">
       {/* Embla 容器 */}
-      <div className="overflow-hidden" ref={emblaRef}>
-        <div className="flex">
+      <div className="overflow-hidden" ref={emblaRef} style={{ aspectRatio: String(ratio) }}>
+        <div className="flex h-full">
           {images.map((image, index) => (
             <div
               key={index}
-              className="relative flex-[0_0_100%] min-w-0"
+              className="relative flex-[0_0_100%] min-w-0 h-full"
               onClick={() => onImageClick?.(index)}
             >
               {!isImageLoaded[index] && (
@@ -112,10 +114,13 @@ export const ImageCarousel = ({ images, onImageClick, showArrows = true }: Image
                 alt={`Image ${index + 1}`}
                 loading={index === 0 ? "eager" : "lazy"}
                 decoding="async"
-                onLoad={() => setIsImageLoaded(prev => ({ ...prev, [index]: true }))}
-                className={`w-full h-auto object-cover cursor-pointer transition-opacity duration-300 ${isImageLoaded[index] ? 'opacity-100' : 'opacity-0'
+                onLoad={(e) => {
+                  setIsImageLoaded(prev => ({ ...prev, [index]: true }));
+                  const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+                  if (index === 0 && w && h) setRatio(clampRatio(w / h));
+                }}
+                className={`w-full h-full object-cover cursor-pointer transition-opacity duration-300 ${isImageLoaded[index] ? 'opacity-100' : 'opacity-0'
                   }`}
-                style={{ maxHeight: '400px' }}
               />
             </div>
           ))}
@@ -155,20 +160,16 @@ export const ImageCarousel = ({ images, onImageClick, showArrows = true }: Image
         )}
       </AnimatePresence>
 
-      {/* 圆点指示器 - 更加精致 */}
-      <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1 z-10">
+      {/* Position dots. Not buttons: swiping changes photos, and the
+          mobile 44px button rule would stretch them into tall bars. */}
+      <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1 z-10 pointer-events-none" aria-hidden>
         {images.map((_, index) => (
-          <button
+          <span
             key={index}
-            onClick={(e) => {
-              e.stopPropagation();
-              scrollTo(index);
-            }}
-            className={`transition-all duration-300 rounded-full ${index === selectedIndex
+            className={`block transition-all duration-300 rounded-full ${index === selectedIndex
               ? 'w-4 h-1 bg-white shadow-sm'
-              : 'w-1 h-1 bg-white/40 hover:bg-white/60'
+              : 'w-1 h-1 bg-white/60'
               }`}
-            aria-label={`Go to image ${index + 1}`}
           />
         ))}
       </div>
