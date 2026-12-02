@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SUPPORT_EMAIL } from "@/config/contact";
 import { useNavigate } from "react-router-dom";
 import {
     ChevronLeft, Search, HelpCircle, Book,
@@ -136,11 +137,14 @@ const HelpCenter = () => {
                                 {t.chatSupport}
                             </Button>
                             <Button
+                                asChild
                                 variant="outline"
                                 className="bg-transparent border-white/30 text-white hover:bg-white/10 rounded-xl font-black h-12 gap-2"
                             >
-                                <Mail className="w-4 h-4" />
-                                {t.emailSupport}
+                                <a href={`mailto:${SUPPORT_EMAIL}`} title={SUPPORT_EMAIL}>
+                                    <Mail className="w-4 h-4" />
+                                    {t.emailSupport}
+                                </a>
                             </Button>
                         </div>
                     </div>

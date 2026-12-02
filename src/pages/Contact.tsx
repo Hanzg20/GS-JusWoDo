@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { SUPPORT_EMAIL } from "@/config/contact";
 import { ChevronLeft, Mail, MessageCircle, MapPin, Send, Instagram, Facebook } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -85,7 +86,7 @@ const Contact = () => {
                                         </div>
                                         <div>
                                             <p className="text-xs font-bold uppercase opacity-70 mb-0.5">{t.contactInfo.emailLabel}</p>
-                                            <a href="mailto:support@justwedo.ca" className="font-bold hover:underline">support@justwedo.ca</a>
+                                            <a href={`mailto:${SUPPORT_EMAIL}`} className="font-bold hover:underline break-all">{SUPPORT_EMAIL}</a>
                                         </div>
                                     </div>
 

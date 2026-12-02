@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { SUPPORT_EMAIL } from "@/config/contact";
 import { ChevronLeft, Shield, Lock, Eye, FileText } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -38,8 +39,8 @@ const Privacy = () => {
             {
                 title: language === 'zh' ? '4. 您的权利' : '4. Your Rights',
                 content: language === 'zh'
-                    ? '根据相关法律，您拥有访问、更正、删除个人信息的权利。您可以通过“设置”页面管理您的账户信息，或联系我们要注销账户。'
-                    : 'Subject to applicable laws, you have the right to access, correct, and delete your personal information. You can manage your account info via "Settings" or contact us to delete your account.'
+                    ? '根据相关法律，您拥有访问、更正、删除个人信息的权利。您可以通过“设置”页面管理您的账户信息，或发邮件到 ' + SUPPORT_EMAIL + ' 注销账户。'
+                    : 'Subject to applicable laws, you have the right to access, correct, and delete your personal information. You can manage your account info via "Settings" or email ' + SUPPORT_EMAIL + ' to delete your account.'
             },
             {
                 title: language === 'zh' ? '5. 适用法律与管辖' : '5. Governing Law & Jurisdiction',
@@ -97,8 +98,8 @@ const Privacy = () => {
                     <div className="pt-8 border-t border-slate-100">
                         <p className="text-sm text-slate-500 text-center">
                             {language === 'zh'
-                                ? '如果您对本政策有任何疑问，请通过 Contact Us 页面联系我们要。'
-                                : 'If you have any questions about this policy, please contact us via the Contact Us page.'}
+                                ? `如果您对本政策有任何疑问，请发邮件到 ${SUPPORT_EMAIL}，或通过“联系我们”页面联系我们。`
+                                : `If you have any questions about this policy, email ${SUPPORT_EMAIL} or use the Contact Us page.`}
                         </p>
                     </div>
                 </div>

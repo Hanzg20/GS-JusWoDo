@@ -22,7 +22,7 @@ import { DEFAULT_TONE, PRODUCT_TONE, SECONDHAND_TONE, TYPE_TONES } from "@/confi
 import { isWeChatMiniProgramWebview } from "@/lib/wechatShare";
 import { useProviderStore } from "@/stores/providerStore";
 import { useCommunityPostStore } from "@/stores/communityPostStore";
-import { HOME_HIDDEN_POST_IDS } from "@/config/homeHiddenPosts";
+import { HOME_HIDDEN_CATEGORY_IDS, HOME_HIDDEN_POST_IDS } from "@/config/homeHiddenPosts";
 import { ListingMaster } from "@/types/domain";
 
 const CARDS_PER_SECTION = 4;
@@ -95,13 +95,14 @@ const Index = () => {
     if (showPosts) fetchFeed({ nodeId: browseNodeId(activeNodeId), scope: 'nearby' });
   }, [showPosts, activeNodeId, fetchFeed]);
   const homePosts = posts.filter(post => !HOME_HIDDEN_POST_IDS.has(post.id));
+  const homeListings = useMemo(() => listings.filter(l => !HOME_HIDDEN_CATEGORY_IDS.has(l.categoryId)), [listings]);
 
   // Trending, then one section per provider identity and listing type, so a
   // batch of new services can't push everything else off the page. Cards
   // aren't repeated. A section that can show all its cards keeps them, or
   // Trending could take its only one. Sections with nothing are left out.
   const sections = useMemo(() => {
-    const ranked = sortByTrending(listings);
+    const ranked = sortByTrending(homeListings);
     const kindOf = new Map(providers.map(p => [p.id, getShownKind(p, true)?.id]));
     const isService = (l: ListingMaster) => l.type === 'SERVICE' || l.type === 'CONSULTATION';
     const join = { label: isZh ? '入驻展示你的服务' : 'List your services', to: '/become-provider' };
@@ -153,7 +154,7 @@ const Index = () => {
         items: all.filter(l => !trending.includes(l)).slice(0, CARDS_PER_SECTION),
       })),
     ].filter(section => section.items.length > 0);
-  }, [listings, providers, isZh]);
+  }, [homeListings, providers, isZh]);
 
   // One call for every section: it fetches the cards' prices.
   const shownListings = useMemo(() => sections.flatMap(section => section.items), [sections]);
@@ -174,7 +175,7 @@ const Index = () => {
         {/* `dense` lets small sections pair up around the wide ones. */}
         <div className="grid grid-cols-1 md:grid-cols-2 md:[grid-auto-flow:dense] gap-x-6 gap-y-8">
           <ServiceCategories
-            listings={listings}
+            listings={homeListings}
             isLoading={isLoading || (refCodes.length === 0 && !refCodesFailed)}
           />
           {isLoading ? (
