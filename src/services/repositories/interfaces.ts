@@ -1,6 +1,6 @@
 import {
     ListingMaster, ListingItem, ListingType, User, ProviderProfile, RefCode, BeanTransaction,
-    Review, ReviewReaction, ReviewReply, UserAddress,
+    Review, ReviewReaction, ReviewReply, ReviewInput, ReviewEligibility, UserAddress,
     InventoryItem, InventoryUsageLog
 } from '@/types/domain';
 import { Order, CartItem } from '@/types/orders';
@@ -233,7 +233,11 @@ export interface CommunityStats {
 
 export interface IReviewRepository {
     getByListing(listingId: string): Promise<Review[]>;
-    submitReview(review: Omit<Review, 'id' | 'createdAt' | 'updatedAt' | 'replies' | 'reactions' | 'buyerName' | 'buyerAvatar'>): Promise<Review>;
+    submitReview(review: ReviewInput): Promise<Review>;
+    /** How the current user may review this listing, or why not. */
+    getEligibility(listingId: string, inviteCode?: string, orderId?: string): Promise<ReviewEligibility>;
+    /** The listing's review QR invite code (its provider or an admin only). */
+    getInviteCode(listingId: string): Promise<string>;
     addReaction(reviewId: string, userId: string, type: ReviewReaction['type']): Promise<ReviewReaction>;
     removeReaction(reviewId: string, userId: string, type: ReviewReaction['type']): Promise<void>;
     submitReply(reviewId: string, providerId: string, content: string): Promise<ReviewReply>;

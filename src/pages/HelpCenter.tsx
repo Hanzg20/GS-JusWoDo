@@ -52,7 +52,7 @@ const HelpCenter = () => {
             questions: [
                 {
                     q: language === 'zh' ? '平台如何保证交易安全？' : 'How is transaction safety guaranteed?',
-                    a: language === 'zh' ? '您可以参考邻居的评价来判断；平台不为服务者担保。重要服务请自行核对对方的执照和保险，见面交易请选择公共场所。费用与付款方式由双方线下协商确认。' : 'Neighbor reviews can help you decide, but we do not vouch for providers. For important work, check their licence and insurance yourself, and meet in public places. Price and payment are arranged directly between both sides, off-platform.'
+                    a: language === 'zh' ? '您可以参考邻居的点评来判断；平台不为服务者担保。重要服务请自行核对对方的执照和保险，见面交易请选择公共场所。费用与付款方式由双方线下协商确认。' : 'Neighbor reviews can help you decide, but we do not vouch for providers. For important work, check their licence and insurance yourself, and meet in public places. Price and payment are arranged directly between both sides, off-platform.'
                 }
             ]
         }

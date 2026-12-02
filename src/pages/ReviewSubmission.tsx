@@ -9,6 +9,7 @@ import { repositoryFactory } from "@/services/repositories/factory";
 import { useAuthStore } from "@/stores/authStore";
 import { useConfigStore } from "@/stores/configStore";
 import { Order } from "@/types/orders";
+import { REVIEW_DIMENSIONS, dimensionLabel } from "@/config/reviewLabels";
 import { toast } from "sonner";
 import ImageUploader from "@/components/common/ImageUploader";
 import { motion, AnimatePresence } from "framer-motion";
@@ -23,15 +24,13 @@ const ReviewSubmission = () => {
     const [order, setOrder] = useState<Order | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [rating, setRating] = useState(5);
-    const [dimensions, setDimensions] = useState<Record<string, number>>({
-        Quality: 5,
-        Communication: 5,
-        Value: 5,
-    });
+    const [dimensions, setDimensions] = useState<Record<string, number>>(
+        Object.fromEntries(REVIEW_DIMENSIONS.map(d => [d, 5]))
+    );
     const [uploadedImages, setUploadedImages] = useState<string[]>([]);
     const [isUploading, setIsUploading] = useState(false);
     const [content, setContent] = useState("");
-    const [isNeighborStory, setIsNeighborStory] = useState(true);
+    const [isNeighborStory, setIsNeighborStory] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     useEffect(() => {
@@ -54,7 +53,7 @@ const ReviewSubmission = () => {
 
     const handleSubmit = async () => {
         if (!currentUser) {
-            promptLogin(navigate, language === 'zh', language === 'zh' ? '登录后才能提交评价' : 'Log in to submit a review');
+            promptLogin(navigate, language === 'zh', language === 'zh' ? '登录后才能发布点评' : 'Log in to submit a review');
             return;
         }
         if (!order) return;
@@ -64,8 +63,6 @@ const ReviewSubmission = () => {
             await reviewRepo.submitReview({
                 orderId: order.id,
                 listingId: order.masterId,
-                buyerId: currentUser.id,
-                providerId: order.providerId,
                 rating,
                 ratingDimensions: dimensions,
                 content,
@@ -89,11 +86,7 @@ const ReviewSubmission = () => {
                 colors: ['#FFD700', '#FFA500', '#FF4500', '#4CAF50']
             });
 
-            toast.success(
-                isNeighborStory
-                    ? (language === 'zh' ? "评价提交成功，获得 50 金豆奖励！🎉" : "Review submitted! You've earned 50 JinBeans! 🎉")
-                    : (language === 'zh' ? '评价提交成功！🎉' : "Review submitted! 🎉")
-            );
+            toast.success(language === 'zh' ? '点评已发布，谢谢您！🎉' : 'Review posted — thank you! 🎉');
 
             // Delay navigation slightly to enjoy confetti
             setTimeout(() => {
@@ -105,9 +98,9 @@ const ReviewSubmission = () => {
             // 23505 = unique_violation — the reviews_buyer_listing_unique
             // constraint (2026-09-14), one review per buyer per listing.
             if (error?.code === '23505') {
-                toast.error("You've already reviewed this listing.");
+                toast.error(language === 'zh' ? '您已经点评过这个服务了' : "You've already reviewed this listing.");
             } else {
-                toast.error("Failed to submit review. Please try again.");
+                toast.error(language === 'zh' ? '提交失败，请重试' : "Failed to submit review. Please try again.");
             }
             setIsSubmitting(false);
         }
@@ -198,7 +191,7 @@ const ReviewSubmission = () => {
                         >
                             {Object.keys(dimensions).map((dim) => (
                                 <div key={dim} className="flex items-center justify-between">
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-foreground/50">{dim}</span>
+                                    <span className="text-xs font-black uppercase tracking-widest text-foreground/50">{dimensionLabel(dim, language === 'zh')}</span>
                                     <div className="flex gap-1.5">
                                         {[1, 2, 3, 4, 5].map((s) => (
                                             <button key={s} onClick={() => setDimensions({ ...dimensions, [dim]: s })} className="hover:scale-110 transition-transform focus:outline-none">
@@ -266,7 +259,7 @@ const ReviewSubmission = () => {
                                 </div>
                                 <div>
                                     <p className="text-sm font-black text-orange-950 tracking-tight">Promote to Neighbor Stories</p>
-                                    <p className="text-[10px] font-black text-orange-600 uppercase tracking-widest mt-0.5">Earn 50 JinBeans Reward 🎁</p>
+                                    <p className="text-[10px] font-black text-orange-600 uppercase tracking-widest mt-0.5">{language === 'zh' ? '可获 50 金豆，每月最多 3 次 🎁' : 'Earn 50 JinBeans, up to 3 a month 🎁'}</p>
                                 </div>
                             </div>
                             <Switch checked={isNeighborStory} onCheckedChange={setIsNeighborStory} className="data-[state=checked]:bg-orange-500" />

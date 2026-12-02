@@ -107,7 +107,7 @@ export default function ProviderProfile() {
 
     const t = {
         tabServices: language === 'zh' ? '服务' : 'Services',
-        tabReviews: language === 'zh' ? '评价' : 'Reviews',
+        tabReviews: language === 'zh' ? '点评' : 'Reviews',
         tabAbout: language === 'zh' ? '关于' : 'About',
         tabInventory: language === 'zh' ? '库存管理' : 'Inventory',
         coupons: language === 'zh' ? '优惠券' : 'Coupons',
@@ -197,7 +197,7 @@ export default function ProviderProfile() {
         <div className="min-h-screen bg-gradient-to-br from-background via-background to-secondary/5">
             <SEO
                 title={businessName}
-                description={description?.substring(0, 160) || (language === 'zh' ? `查看 ${businessName} 的服务评价和详情` : `Check out services and reviews for ${businessName}`)}
+                description={description?.substring(0, 160) || (language === 'zh' ? `查看 ${businessName} 的服务点评和详情` : `Check out services and reviews for ${businessName}`)}
                 image={providerAvatar}
                 type="profile"
             />

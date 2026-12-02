@@ -39,7 +39,7 @@ export function PopularServiceCard({
     inCommunity: language === 'zh' ? '同小区' : 'In Community',
     urgent: language === 'zh' ? '急单' : 'Urgent',
     earliest: language === 'zh' ? '最早' : 'Earliest',
-    reviews: language === 'zh' ? '条评价' : 'reviews',
+    reviews: language === 'zh' ? '条点评' : 'reviews',
     orderNow: language === 'zh' ? '立即下单' : 'Order Now',
     provider: language === 'zh' ? '服务商' : 'Provider',
     today: language === 'zh' ? '今天' : 'Today',

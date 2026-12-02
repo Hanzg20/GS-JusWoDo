@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { Review, ReviewReaction, ReviewReply } from '@/types/domain';
+import { Review, ReviewReaction, ReviewReply, ReviewInput, ReviewEligibility } from '@/types/domain';
 import { IReviewRepository } from '../interfaces';
 
 export class SupabaseReviewRepository implements IReviewRepository {
@@ -17,6 +17,7 @@ export class SupabaseReviewRepository implements IReviewRepository {
             content: row.content,
             media: row.media || [],
             isNeighborStory: row.is_neighbor_story,
+            source: row.source,
             createdAt: row.created_at,
             updatedAt: row.updated_at,
             replies: row.review_replies?.map((r: any) => ({
@@ -52,28 +53,37 @@ export class SupabaseReviewRepository implements IReviewRepository {
         return (data || []).map(this.mapFromDb);
     }
 
-    async submitReview(review: Omit<Review, 'id' | 'createdAt' | 'updatedAt' | 'replies' | 'reactions' | 'buyerName' | 'buyerAvatar'>): Promise<Review> {
-        const { data, error } = await supabase
-            .from('reviews')
-            .insert({
-                order_id: review.orderId,
-                listing_id: review.listingId,
-                buyer_id: review.buyerId,
-                provider_id: review.providerId,
-                rating: review.rating,
-                rating_dimensions: review.ratingDimensions,
-                content: review.content,
-                media: review.media,
-                is_neighbor_story: review.isNeighborStory
-            })
-            .select(`
-                *,
-                user_profiles!buyer_id (name, avatar)
-            `)
-            .single();
-
+    // Reviews are written only through submit_review(), which checks that the
+    // reviewer chatted with the provider, has an order, or has the invite code.
+    async submitReview(review: ReviewInput): Promise<Review> {
+        const { data, error } = await supabase.rpc('submit_review', {
+            p_listing_id: review.listingId,
+            p_rating: review.rating,
+            p_dimensions: review.ratingDimensions,
+            p_content: review.content,
+            p_media: review.media,
+            p_is_neighbor_story: review.isNeighborStory,
+            p_invite_code: review.inviteCode ?? null,
+            p_order_id: review.orderId ?? null,
+        });
         if (error) throw error;
         return this.mapFromDb(data);
+    }
+
+    async getEligibility(listingId: string, inviteCode?: string, orderId?: string): Promise<ReviewEligibility> {
+        const { data, error } = await supabase.rpc('review_eligibility', {
+            p_listing_id: listingId,
+            p_invite_code: inviteCode ?? null,
+            p_order_id: orderId ?? null,
+        });
+        if (error) throw error;
+        return data as ReviewEligibility;
+    }
+
+    async getInviteCode(listingId: string): Promise<string> {
+        const { data, error } = await supabase.rpc('get_review_invite_code', { p_listing_id: listingId });
+        if (error) throw error;
+        return data as string;
     }
 
     async addReaction(reviewId: string, userId: string, type: ReviewReaction['type']): Promise<ReviewReaction> {

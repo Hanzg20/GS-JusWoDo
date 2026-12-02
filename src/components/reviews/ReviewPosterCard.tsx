@@ -40,12 +40,12 @@ export const ReviewPosterCard = ({
                 </div>
                 <div className="text-3xl mb-2">⭐️⭐️⭐️⭐️⭐️</div>
                 <h1 className="text-2xl font-black text-white leading-tight tracking-tight">
-                    {isZh ? '喜欢我们的服务吗？' : 'Enjoyed our service?'}
+                    {isZh ? '用过我们的服务吗？' : 'Used our service?'}
                 </h1>
                 <p className="text-sm font-medium text-white/90 mt-2 leading-relaxed px-2">
                     {isZh
-                        ? '扫码给个评价，您的一句话就是对本地生意最大的支持！'
-                        : 'Scan to leave a review — your words are the biggest support for a local business!'}
+                        ? '扫码写个点评。好与不好都请照实说，帮邻居们做决定。'
+                        : 'Scan to write a review. Good or bad, tell it straight and help your neighbours decide.'}
                 </p>
             </div>
 

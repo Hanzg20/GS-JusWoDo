@@ -134,7 +134,7 @@ const BecomeProvider = () => {
                         <div className="grid md:grid-cols-3 gap-6 mb-12">
                             {[
                                 { icon: Zap, titleZh: "快速设置", descZh: "2分钟创建你的档案。", titleEn: "Quick Setup", descEn: "Create your profile in 2 minutes." },
-                                { icon: Star, titleZh: "积累口碑", descZh: "用邻居的真实评价赢得信任。", titleEn: "Build Trust", descEn: "Earn it through reviews from neighbors." },
+                                { icon: Star, titleZh: "积累口碑", descZh: "用邻居的真实点评赢得信任。", titleEn: "Build Trust", descEn: "Earn it through reviews from neighbors." },
                                 { icon: Store, titleZh: "自主定价", descZh: "自己定价格和排期。", titleEn: "Your Rules", descEn: "Set your own prices and schedule." },
                             ].map((f, i) => (
                                 <div key={i} className="p-6 rounded-2xl bg-card border shadow-sm text-center">

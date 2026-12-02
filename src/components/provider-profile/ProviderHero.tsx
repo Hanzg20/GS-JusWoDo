@@ -42,7 +42,8 @@ export function ProviderHero({
 
     const t = {
         elite: language === 'zh' ? '精英邻居' : 'Elite Neighbor',
-        reviews: language === 'zh' ? '条评价' : 'reviews',
+        reviews: language === 'zh' ? '条点评' : 'reviews',
+        noReviews: language === 'zh' ? '还没有点评' : 'No reviews yet',
         services: language === 'zh' ? '个服务' : 'Services',
         years: language === 'zh' ? '年经验' : 'years exp',
         year: language === 'zh' ? '年经验' : 'year exp',
@@ -89,10 +90,16 @@ export function ProviderHero({
                     <div className="flex flex-wrap gap-6 mb-6">
                         <div className="flex items-center gap-2">
                             <Star className="w-5 h-5 text-amber-500 fill-amber-500" />
-                            <span className="font-bold text-lg">{avgRating.toFixed(1)}</span>
-                            <span className="text-sm text-muted-foreground">
-                                ({reviewCount} {t.reviews})
-                            </span>
+                            {reviewCount > 0 ? (
+                                <>
+                                    <span className="font-bold text-lg">{avgRating.toFixed(1)}</span>
+                                    <span className="text-sm text-muted-foreground">
+                                        ({reviewCount} {t.reviews})
+                                    </span>
+                                </>
+                            ) : (
+                                <span className="text-sm text-muted-foreground">{t.noReviews}</span>
+                            )}
                         </div>
 
                         <div className="flex items-center gap-2">

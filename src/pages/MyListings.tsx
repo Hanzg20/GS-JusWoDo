@@ -304,7 +304,7 @@ const MyListings = () => {
                                                         size="icon"
                                                         className="rounded-xl w-10 h-10 border-muted hover:bg-primary/5 hover:border-primary/30 transition-all duration-300"
                                                         onClick={() => setReviewQrListing({ id: listing.id, title: getTranslation(listing, 'title') })}
-                                                        title={isZh ? '获取评价二维码' : 'Get review QR code'}
+                                                        title={isZh ? '点评二维码' : 'Get review QR code'}
                                                     >
                                                         <QrCode className="w-4 h-4 text-muted-foreground" />
                                                     </Button>

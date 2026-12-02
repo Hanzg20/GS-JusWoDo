@@ -45,7 +45,7 @@ const getMockConversations = (language: 'zh' | 'en'): Conversation[] => [
     id: "system",
     name: language === 'zh' ? "系统通知" : "System Notice",
     avatar: "",
-    lastMessage: language === 'zh' ? "您的订单已完成，请评价~" : "Your order is complete — please leave a review~",
+    lastMessage: language === 'zh' ? "您的订单已完成，欢迎写个点评~" : "Your order is complete — please leave a review~",
     time: language === 'zh' ? "昨天" : "Yesterday",
     unread: 1,
     isSystem: true,

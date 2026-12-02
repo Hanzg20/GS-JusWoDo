@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Star, ThumbsUp, Heart, MessageSquare, ShieldCheck, Flag, MoreHorizontal, Loader2 } from 'lucide-react';
+import { Star, ThumbsUp, Heart, MessageSquare, ShieldCheck, Flag, MoreHorizontal, Loader2, PenLine } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { dimensionLabel, reviewSourceLabel } from '@/config/reviewLabels';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
@@ -38,6 +40,16 @@ export const EnhancedReviewList: React.FC<EnhancedReviewListProps> = ({ listingI
     const isZh = language === 'zh';
     const reviewRepo = repositoryFactory.getReviewRepository();
     const isOwner = !!currentUser && !!providerUserId && currentUser.id === providerUserId;
+
+    // Anyone may open the form; it explains who can post (chatted on JWD, or the provider's QR code).
+    const writeButton = isOwner ? null : (
+        <Button asChild variant="outline" size="sm" className="rounded-full font-bold">
+            <Link to={`/leave-review/${listingId}`}>
+                <PenLine className="w-4 h-4 mr-1.5" />
+                {isZh ? '写点评' : 'Write a review'}
+            </Link>
+        </Button>
+    );
 
     const loadReviews = async () => {
         try {
@@ -89,13 +101,14 @@ export const EnhancedReviewList: React.FC<EnhancedReviewListProps> = ({ listingI
         }
     };
 
-    if (loading) return <div className="p-4 text-center text-muted-foreground animate-pulse font-black uppercase tracking-widest text-[10px]">{isZh ? '正在加载邻居评价…' : 'Loading neighbor reviews...'}</div>;
+    if (loading) return <div className="p-4 text-center text-muted-foreground animate-pulse font-black uppercase tracking-widest text-[10px]">{isZh ? '正在加载邻居点评…' : 'Loading neighbour reviews...'}</div>;
 
     if (reviews.length === 0) return (
         <div className="p-12 text-center rounded-[40px] bg-muted/20 border-2 border-dashed border-muted/30">
             <MessageSquare className="w-12 h-12 text-muted/30 mx-auto mb-4" />
-            <h3 className="text-sm font-black text-muted-foreground uppercase tracking-widest">{isZh ? '还没有故事' : 'No Stories Yet'}</h3>
-            <p className="text-[11px] font-bold text-muted-foreground/50 mt-1 max-w-[200px] mx-auto">{isZh ? '来做第一个分享故事的邻居吧！' : 'Be the first neighbor to share a story about this service!'}</p>
+            <h3 className="text-sm font-black text-muted-foreground uppercase tracking-widest">{isZh ? '还没有点评' : 'No reviews yet'}</h3>
+            <p className="text-[11px] font-bold text-muted-foreground/50 mt-1 max-w-[200px] mx-auto">{isZh ? '用过这个服务？来做第一个点评的邻居吧。' : 'Used this service? Be the first neighbour to review it.'}</p>
+            {writeButton && <div className="mt-4">{writeButton}</div>}
         </div>
     );
 
@@ -103,16 +116,19 @@ export const EnhancedReviewList: React.FC<EnhancedReviewListProps> = ({ listingI
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between mb-8">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
                 <h3 className="text-sm font-black uppercase tracking-widest text-foreground flex items-center gap-2">
                     <div className="w-1.5 h-4 bg-primary rounded-full shadow-glow-sm" />
-                    {isZh ? '邻里故事' : 'Neighbor Stories'}
+                    {isZh ? '邻居点评' : 'Neighbour reviews'}
                     <Badge variant="outline" className="ml-2 bg-primary/5 text-primary border-none text-[10px] font-black h-5 px-1.5">{reviews.length}</Badge>
                 </h3>
+                <div className="flex items-center gap-3">
+                {writeButton}
                 <div className="flex items-center gap-1.5">
                     <Star className="w-4 h-4 fill-secondary text-secondary" />
                     <span className="text-sm font-black text-foreground">{avgRating.toFixed(1)}</span>
                     <span className="text-[10px] font-bold text-muted-foreground/50 uppercase tracking-widest">/ 5</span>
+                </div>
                 </div>
             </div>
 
@@ -141,6 +157,11 @@ export const EnhancedReviewList: React.FC<EnhancedReviewListProps> = ({ listingI
                                         {format(new Date(review.createdAt), 'MMM dd')}
                                     </span>
                                 </div>
+                                {reviewSourceLabel(review.source, isZh) && (
+                                    <p className="text-[11px] font-semibold text-emerald-700" data-review-source={review.source}>
+                                        {reviewSourceLabel(review.source, isZh)}
+                                    </p>
+                                )}
                                 <div className="flex items-center gap-1 mt-0.5">
                                     {[1, 2, 3, 4, 5].map((s) => (
                                         <Star key={s} className={`w-3 h-3 ${s <= review.rating ? 'fill-secondary text-secondary' : 'text-muted/30'}`} />
@@ -149,7 +170,7 @@ export const EnhancedReviewList: React.FC<EnhancedReviewListProps> = ({ listingI
                                         <div className="flex gap-2 ml-4">
                                             {Object.entries(review.ratingDimensions).map(([dim, val]) => (
                                                 <Badge key={dim} variant="outline" className="text-[8px] font-black text-muted-foreground/60 uppercase tracking-tighter bg-muted/20 border-none h-4 px-1.5">
-                                                    {dim} {val}
+                                                    {dimensionLabel(dim, isZh)} {val}
                                                 </Badge>
                                             ))}
                                         </div>
@@ -243,7 +264,7 @@ export const EnhancedReviewList: React.FC<EnhancedReviewListProps> = ({ listingI
                                     <Textarea
                                         value={replyText}
                                         onChange={(e) => setReplyText(e.target.value)}
-                                        placeholder={isZh ? '以商家身份回复这条评价…' : 'Reply to this review as the provider...'}
+                                        placeholder={isZh ? '以商家身份回复这条点评…' : 'Reply to this review as the provider...'}
                                         className="min-h-[80px] resize-none rounded-2xl text-sm"
                                         autoFocus
                                     />

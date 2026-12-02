@@ -285,11 +285,29 @@ export interface Review extends BaseEntity {
   media: string[]; // Image/Video URLs
 
   isNeighborStory: boolean; // Promotion flag
+  source?: ReviewSource; // How the reviewer knew the provider
 
   // Relationships
   replies?: ReviewReply[];
   reactions?: ReviewReaction[];
 }
+
+export type ReviewSource = 'ORDER' | 'CHAT' | 'INVITE' | 'LEGACY';
+
+/** What submit_review() needs. Who wrote it, and how they qualify, is decided on the server. */
+export interface ReviewInput {
+  listingId: string;
+  rating: number;
+  ratingDimensions: Record<string, number>;
+  content: string;
+  media: string[];
+  isNeighborStory: boolean;
+  inviteCode?: string;
+  orderId?: string;
+}
+
+/** Answer from review_eligibility(): a ReviewSource the user qualifies through, or why not. */
+export type ReviewEligibility = 'LOGIN' | 'NOT_FOUND' | 'OWN' | 'NOT_ELIGIBLE' | Exclude<ReviewSource, 'LEGACY'>;
 
 // New Types from Reference Analysis
 export interface Promotion {

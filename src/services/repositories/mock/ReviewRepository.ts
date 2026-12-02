@@ -1,5 +1,5 @@
 import { IReviewRepository } from '../interfaces';
-import { Review, ReviewReaction, ReviewReply } from '@/types/domain';
+import { Review, ReviewReaction, ReviewReply, ReviewInput, ReviewEligibility } from '@/types/domain';
 
 /**
  * Mock implementation of IReviewRepository
@@ -35,12 +35,29 @@ export class MockReviewRepository implements IReviewRepository {
         return this.reviews.filter(r => r.listingId === listingId);
     }
 
-    async submitReview(review: Omit<Review, "id" | "createdAt" | "updatedAt" | "replies" | "reactions" | "buyerName" | "buyerAvatar">): Promise<Review> {
+    async getEligibility(): Promise<ReviewEligibility> {
+        return 'INVITE';
+    }
+
+    async getInviteCode(listingId: string): Promise<string> {
+        return 'demo-' + listingId;
+    }
+
+    async submitReview(review: ReviewInput): Promise<Review> {
         const newReview: Review = {
-            ...review,
+            listingId: review.listingId,
+            orderId: review.orderId,
+            buyerId: 'demo-user',
+            providerId: '',
+            rating: review.rating,
+            ratingDimensions: review.ratingDimensions,
+            content: review.content,
+            media: review.media,
+            isNeighborStory: review.isNeighborStory,
+            source: 'INVITE',
             id: `r${this.reviews.length + 1}`,
             buyerName: 'Demo User',
-            buyerAvatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${review.buyerId}`,
+            buyerAvatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=demo-user`,
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
             replies: [],

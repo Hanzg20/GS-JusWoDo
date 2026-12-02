@@ -44,7 +44,7 @@ const OrderDetail = () => {
         confirmOffline: language === 'zh' ? '确认订单（线下付款）' : 'Confirm (Pay Offline)',
         approvePrice: language === 'zh' ? '批准价格' : 'Approve Price',
         confirmComplete: language === 'zh' ? '确认完成' : 'Confirm Complete',
-        writeReview: language === 'zh' ? '写评价' : 'Write Review',
+        writeReview: language === 'zh' ? '写点评' : 'Write Review',
         acceptOrder: language === 'zh' ? '接受订单' : 'Accept Order',
         reject: language === 'zh' ? '拒绝' : 'Reject',
         decline: language === 'zh' ? '拒绝' : 'Decline',

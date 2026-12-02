@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useParams, useLocation } from "react-router-dom";
-import { ArrowLeft, Star, Heart, Loader2, LogIn, CheckCircle2 } from "lucide-react";
+import { useNavigate, useParams, useLocation, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Star, Heart, Loader2, LogIn, CheckCircle2, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -10,22 +10,24 @@ import { useAuthStore } from "@/stores/authStore";
 import { useConfigStore } from "@/stores/configStore";
 import { getTranslation } from "@/stores/listingStore";
 import { setPostLoginRedirect } from "@/utils/postLoginRedirect";
-import { ListingMaster, ProviderProfile, Review } from "@/types/domain";
+import { ListingMaster, ProviderProfile, Review, ReviewEligibility } from "@/types/domain";
+import { REVIEW_DIMENSIONS, dimensionLabel } from "@/config/reviewLabels";
 import { toast } from "sonner";
 import ImageUploader from "@/components/common/ImageUploader";
 import { motion } from "framer-motion";
 import confetti from "canvas-confetti";
 
-// Reached by scanning a provider's "get reviews" QR code (see
-// ReviewQrDialog.tsx / MyListings.tsx) — deliberately NOT gated on a real
-// `orders` row like ReviewSubmission.tsx is, because JWD has no platform
-// checkout for most listings (browse+chat, deal off-platform — see
-// jwd_launch_skips_escrow). This mirrors Google's own "get more reviews"
-// link: anyone with the link can leave a review, on the honor system.
+// Write a review for a listing. The server (submit_review) decides who may:
+// someone who chatted with the provider on JWD, or who came through the
+// provider's review QR code (?k=<invite code>). This page asks first and
+// explains, so nobody fills in a form only to be refused.
 const LeaveReview = () => {
     const { listingId } = useParams();
     const navigate = useNavigate();
     const location = useLocation();
+    const [searchParams] = useSearchParams();
+    const inviteCode = searchParams.get("k") || undefined;
+    const [eligibility, setEligibility] = useState<ReviewEligibility | null>(null);
     const { currentUser } = useAuthStore();
     const { language } = useConfigStore();
     const isZh = language === 'zh';
@@ -36,15 +38,13 @@ const LeaveReview = () => {
     const [isLoading, setIsLoading] = useState(true);
 
     const [rating, setRating] = useState(5);
-    const [dimensions, setDimensions] = useState<Record<string, number>>({
-        Quality: 5,
-        Communication: 5,
-        Value: 5,
-    });
+    const [dimensions, setDimensions] = useState<Record<string, number>>(
+        Object.fromEntries(REVIEW_DIMENSIONS.map(d => [d, 5]))
+    );
     const [uploadedImages, setUploadedImages] = useState<string[]>([]);
     const [isUploading, setIsUploading] = useState(false);
     const [content, setContent] = useState("");
-    const [isNeighborStory, setIsNeighborStory] = useState(true);
+    const [isNeighborStory, setIsNeighborStory] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     useEffect(() => {
@@ -68,6 +68,7 @@ const LeaveReview = () => {
                     const reviews = await reviewRepo.getByListing(listingId);
                     const mine = reviews.find(r => r.buyerId === currentUser.id) || null;
                     setExistingReview(mine);
+                    setEligibility(await reviewRepo.getEligibility(listingId, inviteCode));
                 }
             } catch (error) {
                 console.error("Failed to load listing for review:", error);
@@ -76,7 +77,7 @@ const LeaveReview = () => {
             }
         };
         loadData();
-    }, [listingId, currentUser]);
+    }, [listingId, currentUser, inviteCode]);
 
     const handleLoginRedirect = () => {
         setPostLoginRedirect(location.pathname);
@@ -90,13 +91,12 @@ const LeaveReview = () => {
             const reviewRepo = repositoryFactory.getReviewRepository();
             await reviewRepo.submitReview({
                 listingId: master.id,
-                buyerId: currentUser.id,
-                providerId: master.providerId,
                 rating,
                 ratingDimensions: dimensions,
                 content,
                 media: uploadedImages,
                 isNeighborStory,
+                inviteCode,
             });
 
             // The neighbor-story bean reward is handled server-side by the
@@ -114,11 +114,7 @@ const LeaveReview = () => {
                 colors: ['#FFD700', '#FFA500', '#FF4500', '#4CAF50']
             });
 
-            toast.success(
-                isNeighborStory
-                    ? (isZh ? '评价提交成功，获得 50 金豆奖励！🎉' : "Review submitted — you've earned 50 JinBeans! 🎉")
-                    : (isZh ? '评价提交成功，谢谢您！🎉' : 'Review submitted — thank you! 🎉')
-            );
+            toast.success(isZh ? '点评已发布，谢谢您！🎉' : 'Review posted — thank you! 🎉');
 
             setTimeout(() => {
                 navigate(`/service/${master.id}`);
@@ -130,7 +126,9 @@ const LeaveReview = () => {
             // The UI above already blocks this via existingReview, but a
             // second tab / resubmit race could still reach here.
             if (error?.code === '23505') {
-                toast.error(isZh ? '您已经评价过这个服务了' : "You've already reviewed this listing.");
+                toast.error(isZh ? '您已经点评过这个服务了' : "You've already reviewed this listing.");
+            } else if (String(error?.message).includes('NOT_ELIGIBLE')) {
+                setEligibility('NOT_ELIGIBLE');
             } else {
                 toast.error(isZh ? '提交失败，请重试' : 'Failed to submit review. Please try again.');
             }
@@ -173,10 +171,10 @@ const LeaveReview = () => {
                 >
                     <div className="text-center md:text-left">
                         <h1 className="text-4xl font-black tracking-tighter mb-3 leading-none">
-                            {isZh ? '留下您的评价' : 'Leave a Review'}
+                            {isZh ? '写点评' : 'Write a Review'}
                         </h1>
                         <p className="text-muted-foreground font-medium text-lg leading-tight">
-                            {isZh ? '您的反馈能帮到更多邻居！' : 'Your feedback helps other neighbors decide!'}
+                            {isZh ? '好与不好都请照实说，帮邻居们做决定。' : 'Good or bad, tell it straight. It helps your neighbours decide.'}
                         </p>
                     </div>
 
@@ -197,7 +195,7 @@ const LeaveReview = () => {
                         <Card className="p-8 text-center rounded-[32px] border-none shadow-sm space-y-4">
                             <LogIn className="w-10 h-10 text-primary mx-auto" />
                             <p className="text-sm font-bold text-foreground">
-                                {isZh ? '请先登录，才能为这个服务留下评价' : 'Log in first to leave a review for this service'}
+                                {isZh ? '登录后就能为这个服务写点评' : 'Log in to review this service'}
                             </p>
                             <Button onClick={handleLoginRedirect} className="rounded-2xl h-12 px-8 font-black">
                                 {isZh ? '登录 / 注册' : 'Log In / Sign Up'}
@@ -206,14 +204,14 @@ const LeaveReview = () => {
                     ) : provider && currentUser.id === provider.userId ? (
                         <Card className="p-8 text-center rounded-[32px] border-none shadow-sm space-y-2">
                             <p className="text-sm font-bold text-foreground">
-                                {isZh ? '这是您自己发布的服务，无法给自己留评价。' : "This is your own listing — you can't review yourself."}
+                                {isZh ? '这是您自己发布的服务，不能给自己写点评。' : "This is your own listing — you can't review yourself."}
                             </p>
                         </Card>
                     ) : existingReview ? (
                         <Card className="p-8 text-center rounded-[32px] border-none shadow-sm space-y-3">
                             <CheckCircle2 className="w-10 h-10 text-primary mx-auto" />
                             <p className="text-sm font-bold text-foreground">
-                                {isZh ? '您已经评价过这个服务了，感谢您的反馈！' : "You've already reviewed this service — thanks for your feedback!"}
+                                {isZh ? '您已经点评过这个服务了，谢谢您！' : "You've already reviewed this service — thank you!"}
                             </p>
                             <div className="flex items-center justify-center gap-1 pt-1">
                                 {[1, 2, 3, 4, 5].map((s) => (
@@ -222,6 +220,21 @@ const LeaveReview = () => {
                             </div>
                             <Button variant="outline" onClick={() => navigate(`/service/${master.id}`)} className="rounded-2xl h-11 px-6 font-bold mt-2">
                                 {isZh ? '查看服务详情' : 'View Listing'}
+                            </Button>
+                        </Card>
+                    ) : eligibility === 'NOT_ELIGIBLE' ? (
+                        <Card className="p-8 text-center rounded-[32px] border-none shadow-sm space-y-3">
+                            <MessageCircle className="w-10 h-10 text-primary mx-auto" />
+                            <p className="text-sm font-bold text-foreground">
+                                {isZh ? '先和商户聊一聊，再来写点评' : 'Chat with the provider first, then come back to review'}
+                            </p>
+                            <p className="text-xs text-muted-foreground max-w-xs mx-auto">
+                                {isZh
+                                    ? '为了让点评都来自真正打过交道的人，需要您和商户在渥帮上互相发过消息，或者扫描商户给您的点评二维码。'
+                                    : 'So every review comes from someone who really dealt with the provider, you need to have exchanged messages with them on JWD, or scan the review QR code they gave you.'}
+                            </p>
+                            <Button variant="outline" onClick={() => navigate(`/service/${master.id}`)} className="rounded-2xl h-11 px-6 font-bold mt-2">
+                                {isZh ? '去服务页聊一聊' : 'Go to the listing'}
                             </Button>
                         </Card>
                     ) : (
@@ -247,7 +260,7 @@ const LeaveReview = () => {
                             >
                                 {Object.keys(dimensions).map((dim) => (
                                     <div key={dim} className="flex items-center justify-between">
-                                        <span className="text-[10px] font-black uppercase tracking-widest text-foreground/50">{dim}</span>
+                                        <span className="text-xs font-black uppercase tracking-widest text-foreground/50">{dimensionLabel(dim, isZh)}</span>
                                         <div className="flex gap-1.5">
                                             {[1, 2, 3, 4, 5].map((s) => (
                                                 <button key={s} onClick={() => setDimensions({ ...dimensions, [dim]: s })} className="hover:scale-110 transition-transform focus:outline-none">
@@ -298,7 +311,7 @@ const LeaveReview = () => {
                                     </div>
                                     <div>
                                         <p className="text-sm font-black text-orange-950 tracking-tight">{isZh ? '升级为邻里故事' : 'Promote to Neighbor Stories'}</p>
-                                        <p className="text-[10px] font-black text-orange-600 uppercase tracking-widest mt-0.5">{isZh ? '获得 50 金豆奖励 🎁' : 'Earn 50 JinBeans Reward 🎁'}</p>
+                                        <p className="text-[10px] font-black text-orange-600 uppercase tracking-widest mt-0.5">{isZh ? '可获 50 金豆，每月最多 3 次 🎁' : 'Earn 50 JinBeans, up to 3 a month 🎁'}</p>
                                     </div>
                                 </div>
                                 <Switch checked={isNeighborStory} onCheckedChange={setIsNeighborStory} className="data-[state=checked]:bg-orange-500" />
@@ -312,7 +325,7 @@ const LeaveReview = () => {
                                     disabled={isSubmitting || isUploading || !content || content.length < 5}
                                 >
                                     {isSubmitting ? <Loader2 className="animate-spin" /> :
-                                        isUploading ? (isZh ? '图片上传中...' : 'Uploading Images...') : (isZh ? '提交评价' : 'Submit Review')}
+                                        isUploading ? (isZh ? '图片上传中...' : 'Uploading Images...') : (isZh ? '发布点评' : 'Post Review')}
                                 </Button>
                             </motion.div>
                         </section>

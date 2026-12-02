@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { QRCodeSVG } from "qrcode.react";
@@ -9,6 +9,7 @@ import { useConfigStore } from "@/stores/configStore";
 import { getShareUrl } from "@/utils/url";
 import { QR_LOGO_BASE64 } from "@/constants/assets";
 import { ReviewPosterCard } from "./ReviewPosterCard";
+import { repositoryFactory } from "@/services/repositories/factory";
 
 interface ReviewQrDialogProps {
     listingId: string;
@@ -21,7 +22,9 @@ interface ReviewQrDialogProps {
 // Google Business Profile lets a merchant generate a QR code / short link
 // that customers scan to leave a review directly, no prior "verified
 // order" required — this is JWD's equivalent, pointed at
-// /leave-review/:listingId (see LeaveReview.tsx). The "download" action
+// /leave-review/:listingId?k=<invite code> (see LeaveReview.tsx). The code
+// is what lets a customer who never chatted on JWD review; such reviews are
+// labelled "商户邀请" so readers can weigh them. The "download" action
 // produces a printable card (ReviewPosterCard) rather than a bare QR image
 // — a QR code with no context sitting on a counter gets ignored; a
 // headline and a reason to bother is what actually gets scanned.
@@ -33,7 +36,20 @@ export function ReviewQrDialog({ listingId, listingTitle, businessName, open, on
     const [posterImage, setPosterImage] = useState<string | null>(null);
     const posterRef = useRef<HTMLDivElement>(null);
 
-    const reviewUrl = getShareUrl(`/leave-review/${listingId}`);
+    const [code, setCode] = useState<string | null>(null);
+    const [codeError, setCodeError] = useState(false);
+
+    useEffect(() => {
+        if (!open || code) return;
+        let cancelled = false;
+        setCodeError(false);
+        repositoryFactory.getReviewRepository().getInviteCode(listingId)
+            .then(c => { if (!cancelled) setCode(c); })
+            .catch(e => { console.error("Failed to load review invite code:", e); if (!cancelled) setCodeError(true); });
+        return () => { cancelled = true; };
+    }, [open, code, listingId]);
+
+    const reviewUrl = code ? getShareUrl(`/leave-review/${listingId}?k=${code}`) : "";
 
     const handleCopyLink = async () => {
         try {
@@ -95,12 +111,12 @@ export function ReviewQrDialog({ listingId, listingTitle, businessName, open, on
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2 text-lg font-black">
                         <Star className="w-5 h-5 text-secondary fill-secondary" />
-                        {isZh ? '获取客户评价' : 'Get Customer Reviews'}
+                        {isZh ? '邀请客户点评' : 'Get Customer Reviews'}
                     </DialogTitle>
                     <DialogDescription>
                         {isZh
-                            ? `把这张海报打印出来或分享给客户，方便TA直接为「${listingTitle}」留下评价——不需要TA在平台内下单。`
-                            : `Print this card or share it with customers — they can leave a review for "${listingTitle}" directly, no platform order required.`}
+                            ? `把这张海报打印出来或分享给客户，扫码就能为「${listingTitle}」写点评，不需要先在渥帮上聊过。这些点评会标注“商户邀请”。`
+                            : `Print this card or share it with customers — they can review "${listingTitle}" without chatting on JWD first. These reviews are labelled "Invited by the provider".`}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -132,6 +148,12 @@ export function ReviewQrDialog({ listingId, listingTitle, businessName, open, on
                                     {isZh ? '保存图片' : 'Save Image'}
                                 </Button>
                             </div>
+                        </div>
+                    ) : !code ? (
+                        <div className="py-16 text-sm text-muted-foreground text-center">
+                            {codeError
+                                ? (isZh ? '二维码加载失败，请关掉再试一次' : 'Could not load the QR code. Close and try again.')
+                                : <Loader2 className="w-6 h-6 animate-spin mx-auto" />}
                         </div>
                     ) : (
                         <>
