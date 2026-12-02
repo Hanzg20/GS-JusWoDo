@@ -33,8 +33,8 @@ export const ReviewPosterCard = ({
             {/* Brand header bar */}
             <div className="bg-gradient-to-br from-primary to-primary/80 px-8 pt-8 pb-6 text-center">
                 <div className="flex items-center justify-center gap-2 mb-6">
-                    <div className="w-8 h-8 bg-white/20 backdrop-blur-md rounded-lg flex items-center justify-center border border-white/30">
-                        <img src="/logo.png" className="w-5 h-5 object-contain brightness-200 invert" alt="" />
+                    <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center">
+                        <img src="/logo.png" className="w-5 h-5 object-contain" alt="" />
                     </div>
                     <span className="font-extrabold text-sm tracking-tight text-white">渥帮 JUSTWEDO</span>
                 </div>
