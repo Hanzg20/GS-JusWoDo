@@ -1,6 +1,5 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { Compass, MessageSquare, User, PlusSquare, Store, Users } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { useConfigStore } from "@/stores/configStore";
 import { useMessageStore } from "@/stores/messageStore";
 import { useAuthStore } from "@/stores/authStore";
@@ -100,55 +99,42 @@ export default function MobileBottomNav() {
     ];
 
 
+    // Floating glass tab bar, after glass-ui v2's phone tab bar: a dark
+    // frosted pill inset from the screen edges; the current tab is a white
+    // pill; a press springs back. Styles live in index.css (.jwd-tabbar).
     return (
-        <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 pb-[env(safe-area-inset-bottom)]">
-            <div className="flex justify-around items-center h-14">
-                {navItems.map((item) => {
-                    const isActive = location.pathname === item.path || (item.path !== '/' && location.pathname.startsWith(item.path));
+        <nav className="jwd-tabbar md:hidden" aria-label={language === 'zh' ? '主导航' : 'Main'}>
+            {navItems.map((item) => {
+                const isActive = location.pathname === item.path || (item.path !== '/' && location.pathname.startsWith(item.path));
 
-                    return (
-                        <button
-                            key={item.id}
-                            onClick={() => navigate(item.path)}
-                            className="relative flex-1 flex flex-col items-center justify-center h-full space-y-0.5 active:bg-gray-50 transition-colors"
-                        >
-                            {item.showAvatar ? (
-                                <img
-                                    src={currentUser!.avatar}
-                                    alt=""
-                                    onError={() => setAvatarFailed(true)}
-                                    className={cn(
-                                        "w-6 h-6 rounded-full object-cover transition-all duration-200",
-                                        isActive ? "ring-2 ring-primary" : "ring-1 ring-gray-200"
-                                    )}
-                                />
-                            ) : (
-                                <item.icon
-                                    strokeWidth={isActive ? 2.5 : 2}
-                                    className={cn(
-                                        "w-6 h-6 transition-colors duration-200",
-                                        isActive ? "text-primary" : "text-gray-400"
-                                    )}
-                                />
-                            )}
-                            <span
-                                className={cn(
-                                    "text-[10px] font-medium transition-colors duration-200",
-                                    isActive ? "text-primary" : "text-gray-400"
-                                )}
-                            >
-                                {item.label}
+                return (
+                    <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => navigate(item.path)}
+                        aria-current={isActive ? 'page' : undefined}
+                        className="jwd-tab"
+                    >
+                        {item.showAvatar ? (
+                            <img
+                                src={currentUser!.avatar}
+                                alt=""
+                                onError={() => setAvatarFailed(true)}
+                                className="jwd-tab-avatar"
+                            />
+                        ) : (
+                            <item.icon strokeWidth={isActive ? 2.4 : 2} aria-hidden="true" />
+                        )}
+                        <span className="jwd-tab-label">{item.label}</span>
+                        {/* Unread badge for messages */}
+                        {item.path === "/chat" && totalUnreadCount > 0 && (
+                            <span className="jwd-tab-badge" aria-label={language === 'zh' ? `${totalUnreadCount} 条未读` : `${totalUnreadCount} unread`}>
+                                {totalUnreadCount > 99 ? '99+' : totalUnreadCount}
                             </span>
-                            {/* Notification badge for messages */}
-                            {item.path === "/chat" && totalUnreadCount > 0 && (
-                                <span className="absolute top-1 right-6 min-w-[18px] h-[18px] px-1 bg-red-500 rounded-full text-[10px] font-bold text-white flex items-center justify-center shadow-lg border-2 border-white animate-pulse">
-                                    {totalUnreadCount > 99 ? '99+' : totalUnreadCount}
-                                </span>
-                            )}
-                        </button>
-                    );
-                })}
-            </div>
-        </div>
+                        )}
+                    </button>
+                );
+            })}
+        </nav>
     );
 }

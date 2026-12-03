@@ -396,3 +396,55 @@
     scroll-behavior: auto !important;
   }
 }
+/* Phone tab bar (MobileBottomNav), after glass-ui v2's bottom tab bar:
+   a dark frosted-glass pill floating 12px off the screen edges. The current
+   tab is a white pill with dark text; a press shrinks a little and springs back.
+   Pages already keep pb-20 (80px) clear at the bottom; the bar's top edge is
+   76px up (12px gap + 64px bar), plus the safe area like before. */
+.jwd-tabbar {
+  --tab-spring: linear(0, 0.046, 0.156, 0.297 10.7%, 0.447, 0.590, 0.715 21.4%, 0.820, 0.901, 0.962 32.1%, 1.004, 1.030, 1.044 42.9%, 1.050, 1.049, 1.044 53.6%, 1.037, 1.030, 1.023 64.3%, 1.016, 1.011, 1.006 75.0%, 1.003, 1.000, 0.999 85.7%, 0.998, 0.998, 0.998 96.4%, 1);
+  --tab-tint: rgba(14, 20, 17, .74);
+  position: fixed; z-index: 50; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+  display: flex; justify-content: space-around; padding: 6px; border-radius: 28px;
+  color: rgba(255, 255, 255, .88);
+  background: linear-gradient(160deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .02) 50%), var(--tab-tint);
+  -webkit-backdrop-filter: blur(28px) saturate(160%); backdrop-filter: blur(28px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .30), inset 0 0 0 1px rgba(255, 255, 255, .16),
+    0 6px 14px rgba(0, 0, 0, .22), 0 24px 48px -12px rgba(0, 0, 0, .45);
+}
+@media (min-width: 768px) { .jwd-tabbar { display: none; } }
+/* very narrow phones (320px): keep "Neighbors" whole */
+@media (max-width: 359px) {
+  .jwd-tabbar { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); padding: 4px; }
+  .jwd-tabbar .jwd-tab { padding: 4px 1px 0; }
+}
+.jwd-tab {
+  position: relative; flex: 1 1 0; min-width: 0; max-width: 84px; height: 52px; padding: 4px 4px 0;
+  display: grid; grid-template-rows: 24px 16px; justify-items: center; align-content: center; gap: 1px;
+  border: 0; border-radius: 18px; background: transparent; color: inherit; cursor: pointer;
+  font: 600 11px/16px "Inter", "Noto Sans SC", -apple-system, sans-serif; white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .5s var(--tab-spring), background-color .18s, color .18s, box-shadow .18s;
+}
+.jwd-tab svg { width: 22px; height: 22px; align-self: center; }
+.jwd-tab:active { transform: scale(.94); transition-duration: .07s; transition-timing-function: ease-out; }
+.jwd-tab[aria-current="page"] {
+  background: #fff; color: #0a0a0b;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .25), 0 12px 24px -10px rgba(0, 0, 0, .5);
+}
+.jwd-tab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.jwd-tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.jwd-tab-avatar {
+  width: 24px; height: 24px; border-radius: 9999px; object-fit: cover;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .7);
+}
+.jwd-tab[aria-current="page"] .jwd-tab-avatar { box-shadow: 0 0 0 2px #0a0a0b; }
+.jwd-tab-badge {
+  position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px;
+  display: grid; place-items: center; border-radius: 9999px;
+  background: #ef4444; color: #fff; font: 700 10px/1 "Inter", sans-serif;
+  box-shadow: 0 0 0 2px rgba(14, 20, 17, .9);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .jwd-tabbar { background: #14181f; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

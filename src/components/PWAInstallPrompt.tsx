@@ -62,7 +62,7 @@ export const PWAInstallPrompt = () => {
   if (!showPrompt) return null;
 
   return (
-    <div className="fixed bottom-20 left-4 right-4 z-50 md:left-auto md:right-4 md:w-96 animate-in slide-in-from-bottom-5">
+    <div className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-4 right-4 z-50 md:bottom-20 md:left-auto md:right-4 md:w-96 animate-in slide-in-from-bottom-5">
       <div className="bg-card border border-border rounded-2xl shadow-2xl p-4">
         <div className="flex items-start gap-3">
           <div className="flex-shrink-0 w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">

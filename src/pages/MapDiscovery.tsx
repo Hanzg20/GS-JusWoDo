@@ -209,7 +209,7 @@ const MapDiscovery = () => {
                         className={isMapView
                             // Below the header and filters (7.75rem with borders), above
                             // the bottom nav, which is only there below md.
-                            ? "h-[calc(100dvh-11.25rem-env(safe-area-inset-bottom))] md:h-[calc(100dvh-7.75rem)]"
+                            ? "h-[calc(100dvh-12.5rem-env(safe-area-inset-bottom))] md:h-[calc(100dvh-7.75rem)]"
                             : "sticky top-[8.75rem] w-[34%] shrink-0 h-[calc(100vh-10rem)] rounded-2xl overflow-hidden border border-border"}
                     >
                         <Suspense fallback={
@@ -230,7 +230,7 @@ const MapDiscovery = () => {
 
             {!isWide && (
                 <Button
-                    className="fixed left-1/2 -translate-x-1/2 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-6 z-40 h-11 rounded-full px-6 gap-2 font-bold shadow-xl bg-foreground text-background hover:bg-foreground/90"
+                    className="fixed left-1/2 -translate-x-1/2 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] md:bottom-6 z-40 h-11 rounded-full px-6 gap-2 font-bold shadow-xl bg-foreground text-background hover:bg-foreground/90"
                     onClick={toggleView}
                 >
                     {isMapView ? <List className="w-4 h-4" /> : <MapIcon className="w-4 h-4" />}
