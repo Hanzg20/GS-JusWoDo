@@ -5,12 +5,12 @@ import Footer from "@/components/Footer";
 import { useListingStore } from "@/stores/listingStore";
 import { useCommunity } from "@/context/CommunityContext";
 import { useConfigStore, browseNodeId } from "@/stores/configStore";
-import { ClipboardList, Flame, Handshake, KeyRound, MessagesSquare, Package, Sparkles, Tag } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { ArrowRight, ClipboardList, Flame, Handshake, KeyRound, MessagesSquare, Package, Sparkles, Tag } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import { HomeSection } from "@/components/home/HomeSection";
 import { ServiceCategories } from "@/components/home/ServiceCategories";
 import { MasonryGrid } from "@/components/Community/MasonryGrid";
-import { isPostExpired } from "@/types/community";
+import { pickHomePosts } from "@/lib/homePosts";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { repositoryFactory } from "@/services/repositories/factory";
 import { motion } from "framer-motion";
@@ -27,7 +27,6 @@ import { HOME_HIDDEN_CATEGORY_IDS, HOME_HIDDEN_POST_IDS } from "@/config/homeHid
 import { ListingMaster } from "@/types/domain";
 
 const CARDS_PER_SECTION = 4;
-const POSTS_SHOWN = 8;
 // Same widths as the listing cards above: 4 across on desktop, 2 on phones.
 const HOME_POST_COLUMNS = { default: 4, 1024: 3, 768: 2 };
 const HOT_TONE = '8 78% 44%';
@@ -97,8 +96,8 @@ const Index = () => {
   useEffect(() => {
     if (showPosts) fetchFeed({ nodeId: browseNodeId(activeNodeId), scope: 'nearby' });
   }, [showPosts, activeNodeId, fetchFeed]);
-  // Expired (已过期) posts stay in 邻里圈 with a stamp but are left off the homepage.
-  const homePosts = posts.filter(post => !HOME_HIDDEN_POST_IDS.has(post.id) && !isPostExpired(post));
+  // Four fresh posts, picked by pickHomePosts (no pinned or expired posts, max two per author, pictures first).
+  const homePosts = useMemo(() => pickHomePosts(posts, HOME_HIDDEN_POST_IDS), [posts]);
   const homeListings = useMemo(() => listings.filter(l => !HOME_HIDDEN_CATEGORY_IDS.has(l.categoryId)), [listings]);
 
   // Trending, then one section per provider identity and listing type, so a
@@ -165,6 +164,27 @@ const Index = () => {
   const enrichedListings = useEnrichedListings(shownListings);
   const enrichedById = new Map(enrichedListings.map(l => [l.id, l]));
 
+  const neighbourPosts = showPosts && homePosts.length > 0 ? (
+    <HomeSection
+      key="neighbour-posts"
+      title={isZh ? '邻里动态' : 'From Neighbors'}
+      icon={MessagesSquare}
+      tone={DEFAULT_TONE}
+      to="/community"
+    >
+      <div data-home-neighbour-posts className="space-y-3">
+        <MasonryGrid posts={homePosts} columns={HOME_POST_COLUMNS} />
+        <Link
+          to="/community"
+          className="flex items-center justify-center gap-1.5 rounded-2xl border border-primary/20 bg-primary/5 py-2.5 text-sm font-bold text-primary hover:bg-primary/10 transition-colors"
+        >
+          {isZh ? '看更多邻里动态' : 'More from neighbours'}
+          <ArrowRight className="w-4 h-4" />
+        </Link>
+      </div>
+    </HomeSection>
+  ) : null;
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-secondary/5 pb-20">
       <SEO />
@@ -189,13 +209,19 @@ const Index = () => {
               ))}
             </div>
           ) : sections.length > 0 ? (
-            sections.map(section => (
-              <HomeSection
-                key={section.title}
-                {...section}
-                items={section.items.map(l => enrichedById.get(l.id) || l)}
-              />
-            ))
+            // 邻里动态 sits right after 热门推荐 (second screenful): services stay first,
+            // and the freshest content on the site is seen without scrolling far.
+            sections.flatMap((section, i) => {
+              const out = [
+                <HomeSection
+                  key={section.title}
+                  {...section}
+                  items={section.items.map(l => enrichedById.get(l.id) || l)}
+                />,
+              ];
+              if (i === 0 && neighbourPosts) out.push(neighbourPosts);
+              return out;
+            })
           ) : (
             <motion.div
               initial={{ opacity: 0, y: 15 }}
@@ -216,16 +242,8 @@ const Index = () => {
             </motion.div>
           )}
 
-          {showPosts && homePosts.length > 0 && (
-            <HomeSection
-              title={isZh ? '邻里动态' : 'From Neighbors'}
-              icon={MessagesSquare}
-              tone={DEFAULT_TONE}
-              to="/community"
-            >
-              <MasonryGrid posts={homePosts.slice(0, POSTS_SHOWN)} columns={HOME_POST_COLUMNS} />
-            </HomeSection>
-          )}
+          {/* With no listing sections yet, the posts still show at the end. */}
+          {!isLoading && sections.length === 0 && neighbourPosts}
         </div>
       </main>
 
