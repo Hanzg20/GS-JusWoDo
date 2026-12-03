@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, MapPin, Send, Loader2, Edit2, Shield, Calendar, MapPinned } from "lucide-react";
+import { Plus, MapPin, Send, Loader2, Edit2, Shield, Calendar, MapPinned, CalendarClock } from "lucide-react";
 import ImageUploader from "@/components/common/ImageUploader";
 import { useAuthStore } from "@/stores/authStore";
 import { useCommunityPostStore } from "@/stores/communityPostStore";
@@ -43,8 +43,18 @@ interface LitePostProps {
         // 真言相关
         isFact?: boolean;
         factData?: FactData;
+        expiresAt?: string | null;
     };
 }
+
+// Event end date (yyyy-mm-dd, local) <-> expires_at: the post is stamped 已过期 after that day.
+const toLocalDate = (iso?: string | null) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+const endOfLocalDay = (date: string) => new Date(`${date}T23:59:59`).toISOString();
 
 const LITE_CATEGORIES: { id: CommunityPostType; labelZh: string; labelEn: string; icon: string; tag: string }[] = [
     { id: 'MOMENT', labelZh: '邻里', labelEn: 'Neighbor', icon: '🏘️', tag: '#邻里' },
@@ -75,6 +85,8 @@ export function LitePost({ onSuccess, trigger, postId, initialData }: LitePostPr
     const [mediaUrl, setMediaUrl] = useState(""); // Decoupled media link field for posters/clean content
     const [selectedCat, setSelectedCat] = useState(LITE_CATEGORIES[0]);
     const [price, setPrice] = useState("");
+    const [endDate, setEndDate] = useState("");
+    const [initialEndDate, setInitialEndDate] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [showMediaInput, setShowMediaInput] = useState(false);
 
@@ -104,6 +116,9 @@ export function LitePost({ onSuccess, trigger, postId, initialData }: LitePostPr
             if (initialData.price) {
                 setPrice((initialData.price / 100).toString());
             }
+            const end = toLocalDate(initialData.expiresAt);
+            setEndDate(end);
+            setInitialEndDate(end);
 
             const category = LITE_CATEGORIES.find(c => c.id === initialData.postType) || LITE_CATEGORIES[0];
             setSelectedCat(category);
@@ -179,6 +194,10 @@ export function LitePost({ onSuccess, trigger, postId, initialData }: LitePostPr
             // description is rich HTML: build the fallback title from its text, not its tags.
             const finalTitle = title.trim() || stripHtml(description).slice(0, 30) || (isEditMode ? (isZh ? "编辑动态" : "Edited post") : (isZh ? "邻里分享" : "Neighbor share"));
             const priceInCents = price ? Math.floor(parseFloat(price) * 100) : undefined;
+            const useEndDate = selectedCat.id === 'ACTION' ? endDate : '';
+            // On edit, only touch expires_at when the date was changed, so a manual 已失效 mark survives.
+            const expiresAt = useEndDate ? endOfLocalDay(useEndDate) : null;
+            const expiresChanged = useEndDate !== initialEndDate;
             const nodeId = currentUser.nodeId || 'NODE_LEES';
 
             // 构建真言数据
@@ -204,6 +223,7 @@ export function LitePost({ onSuccess, trigger, postId, initialData }: LitePostPr
                     priceHint: priceInCents,
                     tags: [selectedCat.tag.replace('#', '')],
                     factData: factData,
+                    ...(expiresChanged ? { expiresAt } : {}),
                 });
                 toast.success(isZh ? "动态已更新" : "Post updated");
             } else {
@@ -220,6 +240,7 @@ export function LitePost({ onSuccess, trigger, postId, initialData }: LitePostPr
                     tags: [selectedCat.tag.replace('#', '')],
                     isFact: isFact,
                     factData: factData,
+                    ...(expiresAt ? { expiresAt } : {}),
                 });
                 toast.success(
                     isFact
@@ -246,6 +267,8 @@ export function LitePost({ onSuccess, trigger, postId, initialData }: LitePostPr
         setMediaUrl("");
         setShowMediaInput(false);
         setPrice("");
+        setEndDate("");
+        setInitialEndDate("");
         setSelectedCat(LITE_CATEGORIES[0]);
         // 重置真言模式
         setIsFact(false);
@@ -484,6 +507,25 @@ export function LitePost({ onSuccess, trigger, postId, initialData }: LitePostPr
                                     className="bg-transparent border-none focus-visible:ring-0 text-lg font-bold p-0"
                                 />
                             </div>
+                        )}
+
+                        {/* Event end date (optional): stamped 已过期 after this day */}
+                        {selectedCat.id === 'ACTION' && (
+                            <label className="flex items-center gap-3 bg-muted/10 p-4 rounded-2xl animate-in fade-in slide-in-from-top-2 duration-300" data-event-end-date>
+                                <div className="w-10 h-10 shrink-0 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                                    <CalendarClock className="w-5 h-5" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-bold">{isZh ? "活动结束日期（选填）" : "Event end date (optional)"}</p>
+                                    <p className="text-xs text-muted-foreground">{isZh ? "过了这天，帖子会自动盖上“已过期”" : "After this day the post is stamped Expired"}</p>
+                                </div>
+                                <input
+                                    type="date"
+                                    value={endDate}
+                                    onChange={(e) => setEndDate(e.target.value)}
+                                    className="shrink-0 rounded-xl border border-border bg-background px-2 py-1.5 text-sm font-semibold"
+                                />
+                            </label>
                         )}
                     </div>
 

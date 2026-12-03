@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { HomeSection } from "@/components/home/HomeSection";
 import { ServiceCategories } from "@/components/home/ServiceCategories";
 import { MasonryGrid } from "@/components/Community/MasonryGrid";
+import { isPostExpired } from "@/types/community";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { repositoryFactory } from "@/services/repositories/factory";
 import { motion } from "framer-motion";
@@ -96,7 +97,8 @@ const Index = () => {
   useEffect(() => {
     if (showPosts) fetchFeed({ nodeId: browseNodeId(activeNodeId), scope: 'nearby' });
   }, [showPosts, activeNodeId, fetchFeed]);
-  const homePosts = posts.filter(post => !HOME_HIDDEN_POST_IDS.has(post.id));
+  // Expired (已过期) posts stay in 邻里圈 with a stamp but are left off the homepage.
+  const homePosts = posts.filter(post => !HOME_HIDDEN_POST_IDS.has(post.id) && !isPostExpired(post));
   const homeListings = useMemo(() => listings.filter(l => !HOME_HIDDEN_CATEGORY_IDS.has(l.categoryId)), [listings]);
 
   // Trending, then one section per provider identity and listing type, so a

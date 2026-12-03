@@ -48,6 +48,7 @@ export class SupabaseCommunityPostRepository {
             status: row.status,
             isPinned: row.is_pinned,
             isResolved: row.is_resolved,
+            expiresAt: row.expires_at ?? null,
             author: row.author ? {
                 id: row.author.id,
                 name: row.author.name,
@@ -76,6 +77,7 @@ export class SupabaseCommunityPostRepository {
         if (input.tags !== undefined) dbRow.tags = input.tags;
         if ('status' in input && input.status) dbRow.status = input.status;
         if ('isResolved' in input && input.isResolved !== undefined) dbRow.is_resolved = input.isResolved;
+        if (input.expiresAt !== undefined) dbRow.expires_at = input.expiresAt;
 
         // 真言相关字段
         if ('isFact' in input && input.isFact !== undefined) dbRow.is_fact = input.isFact;
@@ -222,6 +224,12 @@ export class SupabaseCommunityPostRepository {
             // Fallback if RPC doesn't exist
             console.warn('View count increment failed:', error);
         }
+    }
+
+    async setExpired(postId: string, expired: boolean): Promise<string | null> {
+        const { data, error } = await supabase.rpc('set_post_expired', { p_post_id: postId, p_expired: expired });
+        if (error) throw error;
+        return (data as string | null) ?? null;
     }
 
     // ==========================================

@@ -7,11 +7,12 @@ import { useConfigStore } from "@/stores/configStore";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, MapPin, Clock, Heart, MessageCircle, Share2, MoreVertical, Briefcase, Trash2, Edit2, Shield, Calendar, Bookmark, ChevronLeft, ChevronRight, Send, X, Ban, Home } from "lucide-react";
+import { ArrowLeft, MapPin, Clock, Heart, MessageCircle, Share2, MoreVertical, Briefcase, Trash2, Edit2, Shield, Calendar, Bookmark, ChevronLeft, ChevronRight, Send, X, Ban, Home, CalendarX2, RotateCcw } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { CommunityPostType, FACT_TYPE_CONFIG, ConsensusVoteType } from "@/types/community";
+import { CommunityPostType, FACT_TYPE_CONFIG, ConsensusVoteType, isPostExpired } from "@/types/community";
+import { ExpiredStamp } from "@/components/Community/ExpiredStamp";
 import { ShareSheet } from "@/components/common/ShareSheet";
 import { ReportDialog } from "@/components/common/ReportDialog";
 import { LitePost } from "@/components/Community/LitePost";
@@ -49,6 +50,7 @@ const CommunityPostDetail = () => {
         unlikePost,
         addComment,
         deletePost,
+        setPostExpired,
         voteOnFact,
         savePost,
         unsavePost,
@@ -250,6 +252,18 @@ const CommunityPostDetail = () => {
         }
     };
 
+    const handleToggleExpired = async () => {
+        const zh = language === 'zh';
+        const makeExpired = !isPostExpired(currentPost);
+        try {
+            await setPostExpired(currentPost.id, makeExpired);
+            toast.success(makeExpired ? (zh ? '已标记为已失效' : 'Marked as expired') : (zh ? '已取消失效标记' : 'Expired mark removed'));
+        } catch (error) {
+            console.error(error);
+            toast.error(zh ? '操作失败，请重试' : 'Something went wrong, please try again');
+        }
+    };
+
     const handleConvertToService = () => {
         navigate(`/publish?from_post=${currentPost.id}`);
     };
@@ -296,6 +310,15 @@ const CommunityPostDetail = () => {
     };
 
     const isOwner = currentUser?.id === currentPost.authorId;
+    const isAdmin = !!currentUser?.roles?.includes('SUPER_ADMIN');
+    const expired = isPostExpired(currentPost);
+    const expiredMenuItem = (
+        <DropdownMenuItem onClick={handleToggleExpired} className="gap-2 cursor-pointer rounded-xl py-2.5 font-bold text-sm" data-toggle-expired>
+            {expired
+                ? <><RotateCcw className="w-4 h-4" /> {language === 'zh' ? '取消已失效' : 'Undo expired'}</>
+                : <><CalendarX2 className="w-4 h-4" /> {language === 'zh' ? '标记为已失效' : 'Mark as expired'}</>}
+        </DropdownMenuItem>
+    );
     const hasImages = currentPost.images && currentPost.images.length > 0;
     const hasVideo = currentPost.mediaUrl && parseEmbedLink(currentPost.mediaUrl);
     const totalSlides = (hasImages ? currentPost.images!.length : 0) + (hasVideo ? 1 : 0);
@@ -383,7 +406,8 @@ const CommunityPostDetail = () => {
                                                 images: currentPost.images,
                                                 price: currentPost.priceHint,
                                                 postType: currentPost.postType,
-                                                nodeId: currentPost.nodeId
+                                                nodeId: currentPost.nodeId,
+                                                expiresAt: currentPost.expiresAt
                                             }}
                                             trigger={
                                                 <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="gap-2 cursor-pointer rounded-xl py-2.5 font-bold text-sm">
@@ -391,6 +415,7 @@ const CommunityPostDetail = () => {
                                                 </DropdownMenuItem>
                                             }
                                         />
+                                        {expiredMenuItem}
                                         <DropdownMenuItem onClick={handleConvertToService} className="gap-2 cursor-pointer rounded-xl py-2.5 font-bold text-sm">
                                             <Briefcase className="w-4 h-4" /> {language === 'zh' ? '升级为专业服务' : 'Promote to Service'}
                                         </DropdownMenuItem>
@@ -400,6 +425,7 @@ const CommunityPostDetail = () => {
                                     </>
                                 ) : (
                                     <>
+                                        {isAdmin && expiredMenuItem}
                                         <ReportDialog
                                             targetType="COMMUNITY_POST"
                                             targetId={currentPost.id}
@@ -499,6 +525,14 @@ const CommunityPostDetail = () => {
                 <div className="px-5 py-6 space-y-6">
                     {/* Title & Description */}
                     <div className="space-y-3">
+                        {expired && (
+                            <div className="flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50/70 px-3 py-2.5" data-expired-banner>
+                                <ExpiredStamp isZh={language === 'zh'} className="shrink-0 !w-12 !h-12 [&>div]:!w-10 [&>div]:!h-10 [&_span]:!text-[10px] [&_span+span]:!hidden" />
+                                <p className="text-sm font-semibold text-red-700">
+                                    {language === 'zh' ? '这条信息已过期，仅供参考。' : 'This post has expired and is kept for reference only.'}
+                                </p>
+                            </div>
+                        )}
                         {currentPost.title && (
                             <h1 className="text-xl font-black text-foreground leading-tight tracking-tight">
                                 {currentPost.title}

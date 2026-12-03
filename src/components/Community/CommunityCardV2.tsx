@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { Heart, MessageCircle, Share2, Layers, MapPin, Shield, Calendar, CheckCircle2 } from "lucide-react";
-import { CommunityPost, FACT_TYPE_CONFIG, CONSENSUS_LEVEL_HINTS, ConsensusLevel } from "@/types/community";
+import { CommunityPost, FACT_TYPE_CONFIG, CONSENSUS_LEVEL_HINTS, ConsensusLevel, isPostExpired } from "@/types/community";
+import { ExpiredStamp } from "./ExpiredStamp";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { motion } from "framer-motion";
@@ -32,6 +33,7 @@ export const CommunityCardV2 = ({ post, onDoubleTap }: CommunityCardV2Props) => 
   const [showImageViewer, setShowImageViewer] = useState(false);
   const [viewerInitialIndex, setViewerInitialIndex] = useState(0);
   const navigate = useNavigate();
+  const expired = isPostExpired(post);
 
   // 处理双击点赞
   const handleDoubleTap = (e: React.MouseEvent) => {
@@ -134,13 +136,15 @@ export const CommunityCardV2 = ({ post, onDoubleTap }: CommunityCardV2Props) => 
     >
       <Link
         to={`/community/${post.id}`}
-        className={`block cursor-pointer rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 ${post.isFact
+        data-expired={expired || undefined}
+        className={`relative block cursor-pointer rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 ${post.isFact
           ? 'border-2 border-amber-300 bg-gradient-to-b from-amber-50/30 to-white'
           : 'border border-border/40 bg-white'
           }`}
       >
         {/* 图片区域 - Compact 4:5 or 1:1 Aspect Ratio Focus */}
-        <div className="relative w-full overflow-hidden bg-muted" onDoubleClick={handleDoubleTap}>
+        {expired && <ExpiredStamp isZh={language === 'zh'} className="absolute top-3 right-3 z-30" />}
+        <div className={`relative w-full overflow-hidden bg-muted ${expired ? 'grayscale-[0.6] opacity-75' : ''}`} onDoubleClick={handleDoubleTap}>
           {post.images.length > 0 ? (
             <ImageCarousel images={post.images} onImageClick={handleImageClick} showArrows={false} />
           ) : (

@@ -34,6 +34,7 @@ interface CommunityPostState {
     updatePost: (id: string, input: Partial<CreateCommunityPostInput>) => Promise<void>;
     deletePost: (id: string) => Promise<void>;
     markAsResolved: (id: string) => Promise<void>;
+    setPostExpired: (id: string, expired: boolean) => Promise<void>;
 
     likePost: (postId: string, userId: string) => Promise<void>;
     unlikePost: (postId: string, userId: string) => Promise<void>;
@@ -253,6 +254,15 @@ export const useCommunityPostStore = create<CommunityPostState>((set, get) => ({
         set(state => ({
             posts: state.posts.filter(p => p.id !== id),
             currentPost: state.currentPost?.id === id ? null : state.currentPost
+        }));
+    },
+
+    setPostExpired: async (id: string, expired: boolean) => {
+        const repo = repositoryFactory.getCommunityPostRepository();
+        const expiresAt = await repo.setExpired(id, expired);
+        set(state => ({
+            posts: state.posts.map(p => p.id === id ? { ...p, expiresAt } : p),
+            currentPost: state.currentPost?.id === id ? { ...state.currentPost, expiresAt } : state.currentPost
         }));
     },
 

@@ -189,6 +189,8 @@ export interface CommunityPost {
     status: CommunityPostStatus;
     isPinned: boolean;
     isResolved: boolean;
+    // When set and in the past, the post shows an 已过期 stamp (still visible).
+    expiresAt?: string | null;
 
     // Author info (joined from user_profiles)
     author?: {
@@ -255,6 +257,7 @@ export interface CreateCommunityPostInput {
     // 真言相关
     isFact?: boolean;
     factData?: FactData;
+    expiresAt?: string | null;
 }
 
 export interface UpdateCommunityPostInput {
@@ -268,10 +271,15 @@ export interface UpdateCommunityPostInput {
     tags?: string[];
     status?: CommunityPostStatus;
     isResolved?: boolean;
+    expiresAt?: string | null;
 
     // 真言相关 (真言帖可更新事实数据)
     factData?: FactData;
 }
+
+/** True once a post's expiresAt has passed. */
+export const isPostExpired = (post: Pick<CommunityPost, 'expiresAt'>, now: number = Date.now()): boolean =>
+    !!post.expiresAt && new Date(post.expiresAt).getTime() <= now;
 
 export interface CreateCommentInput {
     postId: string;

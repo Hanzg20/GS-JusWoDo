@@ -189,6 +189,8 @@ export interface ICommunityPostRepository {
     update(id: string, input: UpdateCommunityPostInput): Promise<CommunityPost>;
     delete(id: string): Promise<void>;
     incrementViewCount(id: string): Promise<void>;
+    // Author or admin marks a post expired (已过期 stamp), or undoes it. Returns the new expires_at.
+    setExpired(postId: string, expired: boolean): Promise<string | null>;
 
     // Likes
     likePost(postId: string, userId: string): Promise<void>;
