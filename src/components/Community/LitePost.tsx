@@ -176,7 +176,8 @@ export function LitePost({ onSuccess, trigger, postId, initialData }: LitePostPr
     }
 }
 
-            const finalTitle = title.trim() || description.slice(0, 30) || (isEditMode ? (isZh ? "编辑动态" : "Edited post") : (isZh ? "邻里分享" : "Neighbor share"));
+            // description is rich HTML: build the fallback title from its text, not its tags.
+            const finalTitle = title.trim() || stripHtml(description).slice(0, 30) || (isEditMode ? (isZh ? "编辑动态" : "Edited post") : (isZh ? "邻里分享" : "Neighbor share"));
             const priceInCents = price ? Math.floor(parseFloat(price) * 100) : undefined;
             const nodeId = currentUser.nodeId || 'NODE_LEES';
 
@@ -201,7 +202,6 @@ export function LitePost({ onSuccess, trigger, postId, initialData }: LitePostPr
                     images: images,
                     mediaUrl: mediaUrl,
                     priceHint: priceInCents,
-                    locationText: "真言",
                     tags: [selectedCat.tag.replace('#', '')],
                     factData: factData,
                 });
@@ -216,7 +216,6 @@ export function LitePost({ onSuccess, trigger, postId, initialData }: LitePostPr
                     mediaUrl: mediaUrl,
                     priceHint: priceInCents,
                     priceNegotiable: true,
-                    locationText: "真言",
                     nodeId: nodeId,
                     tags: [selectedCat.tag.replace('#', '')],
                     isFact: isFact,
