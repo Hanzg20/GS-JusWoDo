@@ -64,10 +64,10 @@ export function NodePicker({ className = "", value, onChange }: NodePickerProps)
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <button
-                    className={`flex items-center gap-1.5 px-3 py-1 bg-primary/5 border border-primary/10 rounded-full text-xs font-semibold text-primary hover:bg-primary/10 transition-colors ${className}`}
+                    className={`flex items-center gap-1.5 max-[359px]:gap-1 px-3 max-[359px]:px-2 py-1 bg-primary/5 border border-primary/10 rounded-full text-xs font-semibold text-primary hover:bg-primary/10 transition-colors ${className}`}
                 >
                     <MapPin className="w-3.5 h-3.5 text-primary" />
-                    <span className="truncate max-w-[80px] sm:max-w-[140px]">{currentLabel}</span>
+                    <span className="truncate max-w-[80px] max-[359px]:max-w-[64px] sm:max-w-[140px]">{currentLabel}</span>
                     <ChevronDown className="w-3 h-3 text-primary/60" />
                 </button>
             </DropdownMenuTrigger>

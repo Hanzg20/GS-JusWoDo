@@ -9,8 +9,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { SmartSearchBar } from "./SmartSearchBar";
 import { NodePicker } from "./NodePicker";
 
-// hideBrand: drop the logo/home link (e.g. on 邻里圈, per product decision).
-const Header = ({ hideBrand = false }: { hideBrand?: boolean }) => {
+const Header = () => {
   const navigate = useNavigate();
   const location = useLocation();
   // BentoHero already renders a full search bar on the homepage —
@@ -45,14 +44,14 @@ const Header = ({ hideBrand = false }: { hideBrand?: boolean }) => {
 
   return (
     <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-xl border-b border-border/10 shadow-sm">
-      <div className="container flex items-center justify-between h-16 px-4 max-w-7xl mx-auto gap-2 sm:gap-4">
+      <div className="container flex items-center justify-between h-16 px-4 max-[359px]:px-3 max-w-7xl mx-auto gap-2 max-[359px]:gap-1 sm:gap-4">
         {/* Logo & Location */}
-        <div className="flex items-center gap-3 shrink-0">
-          <Link to="/" className={`${hideBrand ? 'hidden' : 'flex'} items-center gap-2.5 focus:scale-95 transition-transform`}>
-            <img src="/logo.png" alt="渥帮 JWD Logo" className="w-9 h-9 rounded-xl object-cover shadow-sm" />
+        <div className="flex items-center gap-3 max-[359px]:gap-2 shrink-0">
+          <Link to="/" className="flex items-center gap-2.5 max-[359px]:gap-2 shrink-0 focus:scale-95 transition-transform">
+            <img src="/logo.png" alt="渥帮 JWD Logo" className="w-9 h-9 max-[359px]:w-8 max-[359px]:h-8 rounded-xl object-cover shadow-sm" />
             <div className="flex flex-col">
               <h1 className="text-base font-black tracking-tight text-slate-900 leading-none">{t.brandName}</h1>
-              <span className="hidden sm:block text-[10px] font-semibold text-primary/80 tracking-wide mt-0.5">{t.tagline}</span>
+              <span className="block whitespace-nowrap text-[10px] font-semibold text-primary/80 tracking-wide mt-0.5">{t.tagline}</span>
             </div>
           </Link>
 
@@ -73,7 +72,7 @@ const Header = ({ hideBrand = false }: { hideBrand?: boolean }) => {
         )}
 
         {/* Navigation Actions */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 max-[359px]:gap-1 shrink-0">
           {/* Central Post Action — always the structured Publish.tsx flow,
               which already narrows its category choices by role (buyer:
               Task; provider: Service/Goods). LitePost (lightweight
@@ -92,7 +91,7 @@ const Header = ({ hideBrand = false }: { hideBrand?: boolean }) => {
             <Button
               variant="ghost"
               size="icon"
-              className="md:hidden rounded-full w-9 h-9"
+              className="md:hidden rounded-full w-9 h-9 max-[359px]:w-8 max-[359px]:h-8"
               onClick={() => setShowMobileSearch(!showMobileSearch)}
             >
               <Search className="w-4 h-4 text-muted-foreground" />
@@ -121,7 +120,7 @@ const Header = ({ hideBrand = false }: { hideBrand?: boolean }) => {
           {/* Language Selector */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="rounded-full w-9 h-9">
+              <Button variant="ghost" size="icon" className="rounded-full w-9 h-9 max-[359px]:w-8 max-[359px]:h-8">
                 <Globe className="w-4.5 h-4.5 text-slate-600" />
               </Button>
             </DropdownMenuTrigger>
