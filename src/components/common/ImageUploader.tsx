@@ -55,7 +55,7 @@ const ImageUploader = ({
         }
 
         if (previews.length + files.length > maxFiles) {
-            toast.error(`You can only upload up to ${maxFiles} images.`);
+            toast.error(language === 'zh' ? `最多只能上传 ${maxFiles} 张图片` : `You can only upload up to ${maxFiles} images.`);
             return;
         }
 
@@ -134,6 +134,15 @@ const ImageUploader = ({
         }
     };
 
+    // Tap-friendly way to choose the cover (the first image): drag-to-reorder
+    // below only works with a mouse, not on phones.
+    const makeCover = (index: number) => {
+        if (index === 0) return;
+        const updatedPreviews = [previews[index], ...previews.filter((_, i) => i !== index)];
+        setPreviews(updatedPreviews);
+        onUpload(updatedPreviews);
+    };
+
     const removeImage = (index: number) => {
         const updatedPreviews = previews.filter((_, i) => i !== index);
         setPreviews(updatedPreviews);
@@ -197,10 +206,21 @@ const ImageUploader = ({
                         <img src={url} alt={`Upload ${idx}`} className="w-full h-full object-cover pointer-events-none" />
 
                         {/* Cover Badge */}
-                        {idx === 0 && (
+                        {idx === 0 ? (
                             <div className="absolute top-2 left-2 px-2 py-0.5 bg-primary text-white text-[10px] font-bold rounded-full shadow-md z-10">
-                                Cover
+                                {language === 'zh' ? '封面' : 'Cover'}
                             </div>
+                        ) : !uploadingFiles.has(url) && (
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    makeCover(idx);
+                                }}
+                                className="absolute bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-1 bg-black/60 hover:bg-primary text-white text-[11px] font-bold rounded-full shadow-md z-10 transition-colors"
+                            >
+                                {language === 'zh' ? '设为封面' : 'Set as cover'}
+                            </button>
                         )}
 
                         {uploadingFiles.has(url) && (
@@ -215,7 +235,8 @@ const ImageUploader = ({
                                 e.stopPropagation();
                                 removeImage(idx);
                             }}
-                            className="absolute top-1.5 right-1.5 w-7 h-7 bg-red-500/90 hover:bg-red-600 text-white rounded-full flex items-center justify-center shadow-lg transition-colors opacity-0 group-hover:opacity-100 scale-90 group-hover:scale-100 duration-200"
+                            aria-label={language === 'zh' ? '删除这张图' : 'Remove this image'}
+                            className="absolute top-1.5 right-1.5 w-7 h-7 bg-red-500/90 hover:bg-red-600 text-white rounded-full flex items-center justify-center shadow-lg transition-colors z-10"
                         >
                             <X className="w-4 h-4" />
                         </button>
@@ -238,7 +259,7 @@ const ImageUploader = ({
                                 <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center group-hover:scale-110 transition-transform">
                                     <Upload className="w-5 h-5 text-primary" />
                                 </div>
-                                <span className="text-[10px] font-black text-muted-foreground uppercase tracking-wider">Upload</span>
+                                <span className="text-[10px] font-black text-muted-foreground uppercase tracking-wider">{language === 'zh' ? '上传' : 'Upload'}</span>
                             </>
                         )}
                     </div>
@@ -255,7 +276,9 @@ const ImageUploader = ({
                 />
             </div>
             <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest text-center">
-                Supported: JPG, PNG • Max 5MB • Drag to reorder
+                {language === 'zh'
+                    ? `JPG、PNG · 单张最大 5MB · 第一张是封面，点「设为封面」可更换`
+                    : 'JPG, PNG · Max 5MB · The first image is the cover; tap "Set as cover" to change it'}
             </p>
         </div>
     );
