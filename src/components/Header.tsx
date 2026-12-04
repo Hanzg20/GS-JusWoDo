@@ -43,8 +43,12 @@ const Header = () => {
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-xl border-b border-border/10 shadow-sm">
-      <div className="container flex items-center justify-between h-16 px-4 max-[359px]:px-3 max-w-7xl mx-auto gap-2 max-[359px]:gap-1 sm:gap-4">
+    // Floating light-glass pill, after glass-ui v2 (same family as the phone
+    // tab bar, but light so the logo and brand green stay readable). 8px gap +
+    // 56px pill = the same 64px as before, so the top-16 sticky bars still fit.
+    <header className="sticky top-0 z-50 px-2 pt-2 md:px-4">
+      <div className="jwd-topbar max-w-7xl mx-auto">
+      <div className="flex items-center justify-between h-14 px-3 max-[359px]:pl-2 gap-2 max-[359px]:gap-1 sm:gap-4">
         {/* Logo & Location */}
         <div className="flex items-center gap-3 max-[359px]:gap-2 shrink-0">
           <Link to="/" className="flex items-center gap-2.5 max-[359px]:gap-2 shrink-0 focus:scale-95 transition-transform">
@@ -80,7 +84,7 @@ const Header = () => {
               post button, not this one. */}
           <Button
             size="sm"
-            className="rounded-full h-9 px-4 font-bold text-xs gap-1.5 shadow-sm bg-primary text-white hover:bg-primary/90 hidden sm:flex"
+            className="rounded-full h-9 px-4 font-bold text-xs gap-1.5 shadow-sm bg-primary text-white hover:bg-primary/90 hidden sm:flex jwd-press"
             onClick={() => navigate('/post-gig')}
           >
             <PlusCircle className="w-4 h-4" /> {t.post}
@@ -91,7 +95,7 @@ const Header = () => {
             <Button
               variant="ghost"
               size="icon"
-              className="md:hidden rounded-full w-9 h-9 max-[359px]:w-8 max-[359px]:h-8"
+              className="jwd-glass-btn md:hidden rounded-full w-9 h-9 max-[359px]:w-8 max-[359px]:h-8"
               onClick={() => setShowMobileSearch(!showMobileSearch)}
             >
               <Search className="w-4 h-4 text-muted-foreground" />
@@ -106,7 +110,7 @@ const Header = () => {
           <Button
             variant="ghost"
             size="icon"
-            className="relative rounded-full w-9 h-9 hidden md:inline-flex"
+            className="jwd-glass-btn relative rounded-full w-9 h-9 hidden md:inline-flex"
             onClick={() => navigate('/messages')}
           >
             <Bell className="w-4.5 h-4.5 text-slate-600" />
@@ -120,7 +124,7 @@ const Header = () => {
           {/* Language Selector */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="rounded-full w-9 h-9 max-[359px]:w-8 max-[359px]:h-8">
+              <Button variant="ghost" size="icon" className="jwd-glass-btn rounded-full w-9 h-9 max-[359px]:w-8 max-[359px]:h-8">
                 <Globe className="w-4.5 h-4.5 text-slate-600" />
               </Button>
             </DropdownMenuTrigger>
@@ -140,7 +144,7 @@ const Header = () => {
               nav, so it stays there. */}
           <button
             onClick={() => navigate(currentUser ? '/profile' : '/login')}
-            className="relative overflow-hidden w-9 h-9 rounded-full border border-border/20 focus:scale-95 transition-transform hidden md:inline-flex"
+            className="jwd-press relative overflow-hidden w-9 h-9 rounded-full border border-border/20 shadow-sm hidden md:inline-flex"
           >
             {isLoading ? (
               <div className="absolute inset-0 flex items-center justify-center bg-muted">
@@ -159,10 +163,11 @@ const Header = () => {
 
       {/* Mobile Search Overlay */}
       {showMobileSearch && (
-        <div className="md:hidden px-4 pb-3 animate-in slide-in-from-top-2">
+        <div className="md:hidden px-3 pb-3 animate-in slide-in-from-top-2">
           <SmartSearchBar isCompact />
         </div>
       )}
+      </div>
     </header>
   );
 };
