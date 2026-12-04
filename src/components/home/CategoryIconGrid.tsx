@@ -61,7 +61,7 @@ export function CategoryIconGrid({ counts = {} }: { counts?: Record<string, numb
             >
               <div className="relative">
                 {/* The mascot pictures have white backgrounds, so their tile is white too. */}
-                <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border overflow-hidden shadow-sm flex items-center justify-center jwd-press-tile ${mascot ? 'bg-white border-primary/10' : extra.bgColor || 'bg-slate-50 text-slate-600'}`}>
+                <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border overflow-hidden shadow-sm flex items-center justify-center jwd-press-tile ${mascot ? 'jwd-glass-tile' : extra.bgColor || 'bg-slate-50 text-slate-600'}`}>
                   {mascot ? (
                     <img src={mascot.avatar} alt="" className="w-14 h-14 sm:w-16 sm:h-16 object-contain" />
                   ) : (

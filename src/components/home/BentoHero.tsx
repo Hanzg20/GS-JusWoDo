@@ -21,13 +21,12 @@ export function BentoHero() {
     const showPromises = !isWeChatMiniProgramWebview();
 
     return (
-        <div className="relative bg-gradient-to-r from-primary/10 via-primary/5 to-secondary/10 p-4 sm:p-5 rounded-2xl border border-primary/15 shadow-2xs">
-            {/* Background Primary Decor — clipped in its own layer so it doesn't
-                force overflow:hidden on the card (that used to clip the search
-                bar's category dropdown too). */}
-            <div className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
-                <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-primary/10 to-transparent rounded-full blur-2xl -translate-y-1/2 translate-x-1/2" />
-            </div>
+        <div className="relative jwd-hero-glow p-4 sm:p-5 rounded-2xl border border-primary/15 shadow-2xs">
+            {/* Background: soft green / warm amber / blue glows (.jwd-hero-glow in
+                index.css, the logo's two leaf colours) so the glass search box and
+                pillar tiles above it have colour to show through. Painted as the
+                card's own background, so nothing forces overflow:hidden (that used
+                to clip the search bar's category dropdown). */}
 
             <div className="relative z-10 space-y-3">
                 <div className="text-center pt-2 sm:pt-4 pb-1" data-home-positioning>
@@ -47,7 +46,7 @@ export function BentoHero() {
                     <Link
                         to="/discover?view=map"
                         title={isZh ? '地图发现' : 'Map Discovery'}
-                        className="shrink-0 w-10 h-10 rounded-xl bg-white/90 border border-slate-200/80 flex items-center justify-center text-slate-600 hover:bg-primary hover:text-white hover:border-primary transition-all shadow-3xs"
+                        className="jwd-glass-field jwd-press shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 hover:text-primary"
                     >
                         <Map className="w-4 h-4" />
                     </Link>

@@ -84,12 +84,17 @@ export function SmartSearchBar({ isCompact = false }: SmartSearchBarProps) {
 
   return (
     <div className={`relative w-full ${isCompact ? '' : 'max-w-2xl'}`} ref={searchRef}>
-      <div className={`relative group flex items-center gap-2 transition-all p-1 rounded-2xl ${isCompact ? '' : 'bg-white/10 backdrop-blur-sm border border-white/20 shadow-sm hover:bg-white/20 focus-within:bg-white/20 focus-within:border-white/40 focus-within:shadow-md'}`}>
+      <div className={`relative group flex items-center gap-2 transition-all p-1 rounded-2xl ${isCompact ? '' : 'jwd-glass-field'}`}>
 
         {/* Category Menu Toggle */}
         <div className="relative">
           <button
-            onClick={() => setShowCategoryMenu(!showCategoryMenu)}
+            onClick={() => {
+              // One panel at a time: opening categories closes the hot-search
+              // panel the input opened (they used to stack on top of each other).
+              setShowResults(false);
+              setShowCategoryMenu(!showCategoryMenu);
+            }}
             className={`flex items-center gap-2 px-3 py-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-white/30 transition-all ${showCategoryMenu ? 'bg-white/30 text-foreground shadow-sm' : ''}`}
           >
             <Grid className="w-5 h-5" />
