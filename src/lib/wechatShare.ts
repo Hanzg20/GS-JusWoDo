@@ -7,7 +7,6 @@
  */
 
 import { supabase } from './supabase';
-import { useConfigStore } from '@/stores/configStore';
 
 // 微信 JS-SDK 类型定义
 declare global {
@@ -122,14 +121,28 @@ export async function getWxSignature(url: string): Promise<{
 // field for a bottom site-name/logo line — a real, unfixable platform
 // limitation confirmed by direct testing (see jwd_wechat_card_no_native_logo
 // memory: only html2canvas posters can show a real footer logo). This is a
-// cheap, real consolation: prefixing the title itself makes the brand
-// visible right where the eye lands first, without needing that field at
-// all. Skipped if the title already mentions the brand (e.g. the site-wide
-// default title already does) to avoid a redundant double-branded title.
-function brandedTitle(title: string): string {
-    if (/渥帮|justwedo|jwd/i.test(title)) return title;
-    const language = useConfigStore.getState().language;
-    return language === 'zh' ? `【渥帮】${title}` : `【JWD】${title}`;
+// cheap, real consolation. Since 2026-12-04 the brand is a sign-off at the
+// END ("…｜JWD渥帮"), not a 【渥帮】 prefix: neighbours said the bracketed
+// prefix felt abrupt, like an ad account. Moments cards show only the title,
+// so the Moments title carries it; friend cards keep a clean title and sign
+// off at the end of the description instead. Skipped when the text already
+// mentions the brand, to avoid saying it twice.
+const BRAND_SIGNOFF = 'JWD渥帮';
+const mentionsBrand = (text: string) => /渥帮|justwedo|jwd/i.test(text);
+
+function timelineTitle(title: string): string {
+    return mentionsBrand(title) ? title : `${title}｜${BRAND_SIGNOFF}`;
+}
+
+// Friend cards show about three short lines of description, so a long one
+// is trimmed first; otherwise the sign-off would be cut off and never seen.
+const FRIEND_DESC_MAX = 36;
+function friendDescription(title: string, desc: string): string {
+    if (mentionsBrand(title) || mentionsBrand(desc)) return desc;
+    const text = (desc || '').replace(/\s+/g, ' ').trim();
+    if (!text) return BRAND_SIGNOFF;
+    const short = [...text].length > FRIEND_DESC_MAX ? [...text].slice(0, FRIEND_DESC_MAX).join('') + '…' : text;
+    return `${short} · ${BRAND_SIGNOFF}`;
 }
 
 /**
@@ -148,7 +161,7 @@ export async function configWxShare(shareData: ShareData): Promise<boolean> {
     // is the only timing guarantee this API makes, but it's exactly the
     // one that matters here.
     //
-    // Deliberately uses the *unbranded* shareData.title, not brandedTitle()
+    // Deliberately uses the *unbranded* shareData.title, not timelineTitle()
     // below — the mini-program's own share card already shows the app's
     // real icon+name natively (the whole reason this bridge exists in the
     // first place), so prefixing "【渥帮 JustWeDo】" here would just eat
@@ -170,7 +183,8 @@ export async function configWxShare(shareData: ShareData): Promise<boolean> {
         return true;
     }
 
-    const title = brandedTitle(shareData.title);
+    const friendDesc = friendDescription(shareData.title, shareData.description);
+    const momentsTitle = timelineTitle(shareData.title);
     try {
         // 1. 加载 JS-SDK
         await loadWxJsSdk();
@@ -200,8 +214,8 @@ export async function configWxShare(shareData: ShareData): Promise<boolean> {
         window.wx?.ready(() => {
             // 分享给朋友
             window.wx?.updateAppMessageShareData({
-                title,
-                desc: shareData.description,
+                title: shareData.title,
+                desc: friendDesc,
                 link: shareData.url,
                 imgUrl: shareData.imageUrl,
                 success: () => console.log('WeChat share configured'),
@@ -210,7 +224,7 @@ export async function configWxShare(shareData: ShareData): Promise<boolean> {
 
             // 分享到朋友圈
             window.wx?.updateTimelineShareData({
-                title,
+                title: momentsTitle,
                 desc: shareData.description,
                 link: shareData.url,
                 imgUrl: shareData.imageUrl,
