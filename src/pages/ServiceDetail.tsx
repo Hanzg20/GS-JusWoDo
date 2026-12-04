@@ -31,6 +31,7 @@ import { EventDetailView } from "@/components/events/EventDetailView";
 import { EnhancedReviewList } from "@/components/reviews/EnhancedReviewList";
 import { promptLogin } from "@/components/common/LoginRequired";
 import { AdminListingBar } from "@/components/admin/AdminBars";
+import { shareImageUrl } from "@/lib/imageUrl";
 
 const ServiceDetail = () => {
   const { id } = useParams();
@@ -114,7 +115,7 @@ const ServiceDetail = () => {
     configWxShare({
       title: `${title}${priceSuffix}`,
       description: getTranslation(master, 'description').substring(0, 100),
-      imageUrl: master.images?.[0] || `${window.location.origin}/logo.png`,
+      imageUrl: shareImageUrl(master.images?.[0]),
       url: window.location.href,
     });
   }, [master, selectedItem]);

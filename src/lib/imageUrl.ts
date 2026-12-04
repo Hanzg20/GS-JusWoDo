@@ -36,3 +36,38 @@ export const thumbUrl = (url: string, width: number, quality = 70): string => {
     }
     return url;
 };
+
+/** Opaque 600×600 logo on white: transparent PNGs can show on a black background in share cards. */
+export const SHARE_FALLBACK_IMAGE = 'https://justwedo.com/share-icon.jpg';
+
+/**
+ * Image for a WeChat share card: a small, absolute, JPEG/PNG copy. Cards
+ * show a ~100px thumbnail, but posts pass 3–6 MB originals, which load
+ * slowly or not at all. format=origin / fm=jpg keep the original format
+ * instead of WebP/AVIF, which the card fetcher may not accept.
+ */
+export const shareImageUrl = (url: string | undefined | null, width = 500): string => {
+    if (!url) return SHARE_FALLBACK_IMAGE;
+    try {
+        const abs = /^https?:\/\//.test(url) ? url : new URL(url, 'https://justwedo.com').toString();
+        if (abs.includes(SUPABASE_OBJECT)) {
+            const u = new URL(abs.replace(SUPABASE_OBJECT, SUPABASE_RENDER));
+            u.searchParams.set('width', String(width));
+            u.searchParams.set('quality', '75');
+            u.searchParams.set('resize', 'contain');
+            u.searchParams.set('format', 'origin');
+            return u.toString();
+        }
+        if (abs.includes('images.unsplash.com')) {
+            const u = new URL(abs);
+            u.searchParams.set('w', String(width));
+            u.searchParams.set('q', '75');
+            u.searchParams.delete('auto');
+            u.searchParams.set('fm', 'jpg');
+            return u.toString();
+        }
+        return abs;
+    } catch {
+        return SHARE_FALLBACK_IMAGE;
+    }
+};

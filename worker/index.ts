@@ -40,7 +40,7 @@ type Lang = 'zh' | 'en';
 
 const SITE = 'https://justwedo.com';
 const PROD_HOSTS = new Set(['justwedo.com', 'www.justwedo.com']);
-const DEFAULT_IMAGE = `${SITE}/pwa-icons/icon-512x512.png`;
+const DEFAULT_IMAGE = `${SITE}/share-icon.jpg`;
 const LOOKUP_TIMEOUT_MS = 1500;
 const CACHE_TTL_S = 300;
 /** Stars only show in search results once a listing has this many reviews. */
@@ -92,6 +92,17 @@ const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd
 const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
 const first = (...v: (string | null | undefined)[]) => v.map(x => (x || '').trim()).find(Boolean) || '';
 const abs = (u?: string | null) => (!u ? undefined : /^https?:\/\//.test(u) ? u : `${SITE}${u.startsWith('/') ? '' : '/'}${u}`);
+/** og:image: a 1200px copy instead of the 3–6 MB uploads (share previews time out on those). */
+const ogImage = (u?: string | null) => {
+    const a = abs(u);
+    if (!a || !a.includes('/storage/v1/object/public/')) return a;
+    const url = new URL(a.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/'));
+    url.searchParams.set('width', '1200');
+    url.searchParams.set('quality', '80');
+    url.searchParams.set('resize', 'contain');
+    url.searchParams.set('format', 'origin');
+    return url.toString();
+};
 const paras = (text: string, max = 2500) => clip(text, max).split('\n').filter(Boolean).map(p => `<p>${esc(p)}</p>`).join('');
 const money = (cents: number) => `$${(cents / 100).toFixed(2).replace(/\.00$/, '')}`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -163,7 +174,7 @@ async function listingPage(c: Ctx, id: string): Promise<PageMeta> {
     const currency = prices[0]?.price_currency || 'CAD';
     const isGoods = m.type === 'GOODS';
     const typeKey = isGoods ? 'goods' : 'service';
-    const image = abs(m.images?.[0]);
+    const image = ogImage(m.images?.[0]);
     const reviewCount = Number(m.review_count) || 0;
     const url = `${SITE}/service/${m.id}`;
     const withText = reviews.filter(r => r.content);
@@ -228,7 +239,7 @@ async function providerPage(c: Ctx, id: string): Promise<PageMeta> {
     const name = pick(p.business_name_zh, p.business_name_en);
     const desc = stripHtml(pick(p.description_zh, p.description_en));
     const area = p.location_address || 'Ottawa';
-    const image = abs(listings.find(l => l.images?.length)?.images[0]);
+    const image = ogImage(listings.find(l => l.images?.length)?.images[0]);
     const reviewTotal = listings.reduce((n, l) => n + (Number(l.review_count) || 0), 0);
     const ratingAvg = reviewTotal ? listings.reduce((s, l) => s + (Number(l.rating) || 0) * (Number(l.review_count) || 0), 0) / reviewTotal : 0;
     const url = `${SITE}/provider/${p.id}`;
@@ -268,7 +279,7 @@ async function postPage(c: Ctx, id: string): Promise<PageMeta> {
     // Posts are written in one language (by design); only the labels change.
     const text = stripHtml(p.content || '');
     const title = postTitle(p);
-    const image = abs(p.images?.[0]);
+    const image = ogImage(p.images?.[0]);
     const author = p.author?.name || t('邻居', 'Neighbour');
     const expired = !!p.expires_at && new Date(p.expires_at).getTime() <= Date.now();
     const url = `${SITE}/community/${p.id}`;

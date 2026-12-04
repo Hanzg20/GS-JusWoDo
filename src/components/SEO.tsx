@@ -34,7 +34,7 @@ const SEO = ({
         : "Ottawa–Gatineau's neighbour-trusted guide: find services with neighbour reviews and licences checked by JWD, ask neighbours, or buy second-hand. Rankings are never for sale.";
     // One host: the bare domain (registered with WeChat). The edge worker
     // (worker/index.ts) 301s www here and writes the same canonical into the HTML.
-    const defaultImage = 'https://justwedo.com/pwa-icons/icon-512x512.png';
+    const defaultImage = 'https://justwedo.com/share-icon.jpg';
     const siteUrl = 'https://justwedo.com';
 
     const defaultKeywords = [

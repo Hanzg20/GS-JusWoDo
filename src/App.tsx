@@ -1,3 +1,4 @@
+import { SHARE_FALLBACK_IMAGE } from "@/lib/imageUrl";
 import { useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -153,9 +154,9 @@ const App = () => {
     configWxShare({
       title: document.title,
       description: language === 'zh'
-        ? '渥太华 & Kanata 本地社区服务平台'
-        : 'Ottawa & Kanata local community services platform',
-      imageUrl: `${window.location.origin}/logo.png`,
+        ? '找靠谱的人，来渥帮 · 邻居点评，渥帮核实'
+        : 'Find someone reliable in Ottawa · Reviewed by neighbours, checked by JWD',
+      imageUrl: SHARE_FALLBACK_IMAGE,
       url: window.location.href
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps

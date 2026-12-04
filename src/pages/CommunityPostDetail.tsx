@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, MapPin, Clock, Heart, MessageCircle, Share2, MoreVertical, Briefcase, Trash2, Edit2, Shield, Calendar, Bookmark, ChevronLeft, ChevronRight, Send, X, Ban, Home, CalendarX2, RotateCcw, Pin, Eye, EyeOff } from "lucide-react";
+import { shareImageUrl } from "@/lib/imageUrl";
 import { isSuperAdmin, adminSetPostStatus, adminSetPostPinned, adminSetCommentHidden } from "@/lib/adminActions";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
@@ -133,14 +134,12 @@ const CommunityPostDetail = () => {
         if (!currentPost) return;
 
         const embed = currentPost.mediaUrl ? parseEmbedLink(currentPost.mediaUrl) : null;
-        const shareImageUrl = (currentPost.images && currentPost.images.length > 0)
-            ? currentPost.images[0]
-            : embed?.thumbnailUrl || `${window.location.origin}/logo.png`;
+        const shareImage = shareImageUrl(currentPost.images?.[0] || embed?.thumbnailUrl);
 
         const shareData = {
             title: currentPost.title || plainTextExcerpt(currentPost.content, 30),
             description: plainTextExcerpt(currentPost.content, 100),
-            imageUrl: shareImageUrl,
+            imageUrl: shareImage,
             url: window.location.href
         };
 
