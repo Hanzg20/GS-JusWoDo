@@ -49,7 +49,13 @@ const SEO = ({
     const fullTitle = title ? `${title} | ${siteName}` : defaultTitle;
     const fullDescription = description || defaultDescription;
     const fullImage = image || defaultImage;
-    const fullUrl = `${siteUrl}${location.pathname.replace(/\/+$/, "") || "/"}`;
+    // Same canonical the edge worker writes: path plus ?lang=zh|en when the URL
+    // names a language version (each version is self-canonical; the bare URL is
+    // the x-default). Based on the URL, never on the UI language, so the raw
+    // and the rendered HTML always agree.
+    const urlLang = new URLSearchParams(location.search).get('lang');
+    const langQuery = urlLang === 'zh' || urlLang === 'en' ? `?lang=${urlLang}` : '';
+    const fullUrl = `${siteUrl}${location.pathname.replace(/\/+$/, "") || "/"}${langQuery}`;
 
     // Site-wide entity only. Page-specific JSON-LD (Service, LocalBusiness for
     // each provider, DiscussionForumPosting, breadcrumbs) is written into the

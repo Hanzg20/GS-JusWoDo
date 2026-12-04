@@ -102,8 +102,29 @@ export const useConfigStore = create<ConfigState>()(
                     ? codes.map(c => c.codeId === 'PILLAR_HELP' ? { ...c, zhName: '问邻里·助友邻' } : c)
                     : codes,
             }),
-            setLanguage: (lang) => set({ language: lang, isLanguageAutoDetected: true }),
+            setLanguage: (lang) => {
+                set({ language: lang, isLanguageAutoDetected: true });
+                // A ?lang= link (the zh/en page versions search engines index)
+                // stays truthful when the visitor switches language on it.
+                try {
+                    const url = new URL(window.location.href);
+                    if (url.searchParams.has('lang') && url.searchParams.get('lang') !== lang) {
+                        url.searchParams.set('lang', lang);
+                        window.history.replaceState(window.history.state, '', url);
+                    }
+                } catch { /* no window (tests) */ }
+            },
             initializeLanguage: () => {
+                // ?lang=zh / ?lang=en (from search results or shared links) wins
+                // over the saved choice and auto-detection. Without it nothing
+                // changes: the bare URL keeps adapting to the visitor.
+                try {
+                    const urlLang = new URLSearchParams(window.location.search).get('lang');
+                    if (urlLang === 'zh' || urlLang === 'en') {
+                        set({ language: urlLang, isLanguageAutoDetected: true });
+                        return;
+                    }
+                } catch { /* no window (tests) */ }
                 const state = get();
                 // Only auto-detect if language has never been set by user
                 if (!state.isLanguageAutoDetected) {

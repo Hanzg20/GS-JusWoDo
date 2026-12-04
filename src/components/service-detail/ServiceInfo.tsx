@@ -41,6 +41,15 @@ export function ServiceInfo({ master, categoryName }: ServiceInfoProps) {
                 </p>
             )}
 
+            {/* When this listing was last updated: a visible, honest freshness fact
+                (the edge worker shows the same date to search engines). */}
+            {master.updatedAt && (
+                <p className="text-xs font-medium text-muted-foreground mb-6" data-listing-updated>
+                    {language === 'zh' ? '信息更新于 ' : 'Updated '}
+                    <time dateTime={master.updatedAt}>{master.updatedAt.slice(0, 10)}</time>
+                </p>
+            )}
+
             <div className="flex flex-wrap gap-2 mb-8">
                 {master.tags.map(tag => (
                     <span key={tag} className="px-3 py-1.5 bg-muted/50 rounded-xl text-[10px] font-black text-muted-foreground flex items-center gap-1 uppercase tracking-tighter hover:bg-muted transition-colors">
