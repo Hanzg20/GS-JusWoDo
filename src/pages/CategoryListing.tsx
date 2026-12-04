@@ -314,7 +314,7 @@ const CategoryListing = () => {
             <Header />
 
             {/* Search Header */}
-            <div className="bg-card border-b border-border py-4 sticky top-16 z-40">
+            <div className="jwd-glass-bar py-4 sticky top-16 z-40">
                 {siblingTabs && (
                     <div className="container flex items-center gap-2 mb-3">
                         {siblingTabs.map((tab) => {

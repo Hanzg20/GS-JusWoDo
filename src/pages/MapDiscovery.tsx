@@ -137,7 +137,7 @@ const MapDiscovery = () => {
             />
             <Header />
 
-            <div className="sticky top-16 z-40 bg-card border-b border-border">
+            <div className="sticky top-16 z-40 jwd-glass-bar">
                 <div className="container max-w-7xl px-4 sm:px-6 h-14 flex items-center gap-2 overflow-x-auto scrollbar-hide">
                     <button className={chipClass(!activeType)} onClick={() => { listScroll.current = 0; setType('ALL'); }}>
                         {isZh ? '全部' : 'All'}
@@ -230,7 +230,7 @@ const MapDiscovery = () => {
 
             {!isWide && (
                 <Button
-                    className="fixed left-1/2 -translate-x-1/2 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] md:bottom-6 z-40 h-11 rounded-full px-6 gap-2 font-bold shadow-xl bg-foreground text-background hover:bg-foreground/90"
+                    className="fixed left-1/2 -translate-x-1/2 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] md:bottom-6 z-40 h-11 rounded-full px-6 gap-2 font-bold jwd-glass-pill"
                     onClick={toggleView}
                 >
                     {isMapView ? <List className="w-4 h-4" /> : <MapIcon className="w-4 h-4" />}

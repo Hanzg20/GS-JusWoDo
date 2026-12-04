@@ -176,7 +176,7 @@ const Index = () => {
         <MasonryGrid posts={homePosts} columns={HOME_POST_COLUMNS} />
         <Link
           to="/community"
-          className="flex items-center justify-center gap-1.5 rounded-2xl border border-primary/20 bg-primary/5 py-2.5 text-sm font-bold text-primary hover:bg-primary/10 transition-colors"
+          className="jwd-press flex items-center justify-center gap-1.5 rounded-2xl border border-primary/20 bg-primary/5 py-2.5 text-sm font-bold text-primary hover:bg-primary/10"
         >
           {isZh ? '看更多邻里动态' : 'More from neighbours'}
           <ArrowRight className="w-4 h-4" />

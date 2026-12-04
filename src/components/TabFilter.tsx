@@ -21,7 +21,7 @@ interface TabFilterProps {
 
 const TabFilter = ({ activeTab, onTabChange }: TabFilterProps) => {
   return (
-    <div className="sticky top-16 z-40 bg-background/95 backdrop-blur-sm border-b border-border/50">
+    <div className="sticky top-16 z-40 jwd-glass-bar">
       <div className="container py-3">
         <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
           {tabs.map((tab) => (

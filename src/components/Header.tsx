@@ -128,7 +128,7 @@ const Header = () => {
                 <Globe className="w-4.5 h-4.5 text-slate-600" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="rounded-2xl border-border/10">
+            <DropdownMenuContent align="end" className="jwd-glass-menu rounded-2xl border-border/10">
               <DropdownMenuItem className="font-bold text-xs" onClick={() => setLanguage('en')}>
                 English {language === 'en' && '✓'}
               </DropdownMenuItem>

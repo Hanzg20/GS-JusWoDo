@@ -156,7 +156,7 @@ const Community = () => {
                 page title anywhere — plain text tabs only, bold + underline
                 for the active one, no background pill/shadow. Sticky, same
                 as RedNote's. */}
-            <div className="bg-background/95 backdrop-blur-sm border-b border-border sticky top-0 z-30">
+            <div className="jwd-glass-bar sticky top-16 z-30">
                 {isSearchOpen ? (
                     <form onSubmit={handleSearchSubmit} className="max-w-7xl mx-auto px-3 sm:px-6 h-11 sm:h-12 flex items-center gap-2">
                         <Search className="w-4 h-4 text-muted-foreground shrink-0" />

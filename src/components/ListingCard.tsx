@@ -153,6 +153,8 @@ export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: num
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 whileHover={{ y: -6, transition: { duration: 0.3 } }}
+                // Press: shrinks a little and springs back (glass-ui v2 feel).
+                whileTap={{ scale: 0.97, transition: { type: 'spring', stiffness: 600, damping: 30 } }}
                 // A tinted frame around the cover, like a mat around a print.
                 // Everything takes its color from --tone. Tints only share its
                 // hue: fading the dark tone itself looks gray.
@@ -197,7 +199,7 @@ export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: num
                         so a brand-new listing doesn't show a fake perfect
                         score (new listings default to rating:5, reviewCount:0) */}
                     {item.type !== 'TASK' && item.type !== 'EVENT' && item.reviewCount > 0 && (
-                        <div className="absolute top-1 right-1 sm:top-2 sm:right-2 h-6 px-2 rounded-full bg-white/95 text-slate-900 text-[11px] font-bold flex items-center gap-1 shadow-md">
+                        <div className="absolute top-1 right-1 sm:top-2 sm:right-2 jwd-glass-chip h-6 px-2 rounded-full text-[11px] font-bold flex items-center gap-1">
                             <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                             {item.rating}
                         </div>
@@ -254,7 +256,7 @@ export const ListingCard = ({ item }: { item: ListingMaster & { similarity?: num
                                 </div>
                             )}
                             {item.images.length > 1 && (
-                                <div className={`h-5 px-1.5 rounded-full bg-black/60 text-white text-[10px] font-bold items-center gap-1 ${isPending ? 'hidden sm:flex' : 'flex'}`}>
+                                <div className={`jwd-glass-chip h-5 px-1.5 rounded-full text-[10px] font-bold items-center gap-1 ${isPending ? 'hidden sm:flex' : 'flex'}`}>
                                     <Images className="w-3 h-3" aria-hidden="true" />
                                     {item.images.length}
                                     <span className="sr-only">{language === 'zh' ? '张图片' : 'photos'}</span>

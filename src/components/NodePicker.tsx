@@ -71,7 +71,7 @@ export function NodePicker({ className = "", value, onChange }: NodePickerProps)
                     <ChevronDown className="w-3 h-3 text-primary/60" />
                 </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="max-h-96 w-64 overflow-y-auto rounded-2xl border-border/10">
+            <DropdownMenuContent align="start" className="jwd-glass-menu max-h-96 w-64 overflow-y-auto rounded-2xl border-border/10">
                 {allowAll && (
                     <>
                         <DropdownMenuItem

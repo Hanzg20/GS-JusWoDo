@@ -39,7 +39,7 @@ export const HomeSection = ({ title, icon: Icon, tone, to, items = [], cta, chil
         <Link
           to={to}
           aria-label={`${language === 'zh' ? '查看更多' : 'View more'}: ${title}`}
-          className="shrink-0 flex items-center gap-1 text-xs sm:text-sm font-bold text-primary hover:text-primary/80 transition-colors"
+          className="jwd-press shrink-0 flex items-center gap-1 text-xs sm:text-sm font-bold text-primary hover:text-primary/80"
         >
           {language === 'zh' ? '查看更多' : 'View More'}
           <ArrowRight className="w-3.5 h-3.5" />
@@ -52,7 +52,7 @@ export const HomeSection = ({ title, icon: Icon, tone, to, items = [], cta, chil
           {cta && items.length % 2 === 1 && (
             <Link
               to={cta.to}
-              className="min-h-[10rem] rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-2 p-4 text-center text-xs sm:text-sm font-bold text-foreground/80 hover:text-foreground transition-colors"
+              className="jwd-press min-h-[10rem] rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-2 p-4 text-center text-xs sm:text-sm font-bold text-foreground/80 hover:text-foreground"
               style={{ borderColor: `hsl(${tone} / 0.4)`, backgroundColor: `hsl(${tone} / 0.05)` }}
             >
               <span

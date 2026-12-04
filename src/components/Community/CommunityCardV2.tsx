@@ -132,6 +132,7 @@ export const CommunityCardV2 = ({ post, onDoubleTap }: CommunityCardV2Props) => 
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
+      whileTap={{ scale: 0.97, transition: { type: 'spring', stiffness: 600, damping: 30 } }}
       className="masonry-card group"
     >
       <Link
