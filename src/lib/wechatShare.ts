@@ -130,8 +130,14 @@ export async function getWxSignature(url: string): Promise<{
 const BRAND_SIGNOFF = 'JWD渥帮';
 const mentionsBrand = (text: string) => /渥帮|justwedo|jwd/i.test(text);
 
+// Moments shows the title in about two lines; a long title would push the
+// sign-off out of sight, so the title part is capped first.
+const MOMENTS_TITLE_MAX = 22;
 function timelineTitle(title: string): string {
-    return mentionsBrand(title) ? title : `${title}｜${BRAND_SIGNOFF}`;
+    if (mentionsBrand(title)) return title;
+    const chars = [...title.trim()];
+    const short = chars.length > MOMENTS_TITLE_MAX ? chars.slice(0, MOMENTS_TITLE_MAX).join('') + '…' : chars.join('');
+    return `${short}｜${BRAND_SIGNOFF}`;
 }
 
 // Friend cards show about three short lines of description, so a long one

@@ -74,6 +74,9 @@ const FACT_TYPE_OPTIONS: { id: FactType; labelZh: string; labelEn: string; icon:
     { id: 'OTHER', labelZh: '其他', labelEn: 'Other', icon: '📝' },
 ];
 
+
+/** Soft limit only: longer titles still save, but get cut in WeChat Moments cards. */
+const TITLE_SOFT_MAX = 22;
 export function LitePost({ onSuccess, trigger, postId, initialData }: LitePostProps) {
     const isEditMode = !!postId;
     const [open, setOpen] = useState(false);
@@ -478,12 +481,21 @@ export function LitePost({ onSuccess, trigger, postId, initialData }: LitePostPr
                             />
                         )}
 
-                        <Input
-                            placeholder={isZh ? "写个标题 (可选)" : "Add a title (optional)"}
-                            value={title}
-                            onChange={(e) => setTitle(e.target.value)}
-                            className="bg-muted/10 border-none focus-visible:ring-1 focus-visible:ring-primary rounded-2xl h-12 p-4 text-base font-bold"
-                        />
+                        <div>
+                            <Input
+                                placeholder={isZh ? "写个标题 (可选)" : "Add a title (optional)"}
+                                value={title}
+                                onChange={(e) => setTitle(e.target.value)}
+                                className="bg-muted/10 border-none focus-visible:ring-1 focus-visible:ring-primary rounded-2xl h-12 p-4 text-base font-bold"
+                            />
+                            {/* Moments cards cut long titles (see MOMENTS_TITLE_MAX in wechatShare.ts). */}
+                            {[...title].length > 0 && (
+                                <p className={`mt-1 px-2 text-[11px] ${[...title].length > TITLE_SOFT_MAX ? 'text-amber-600 font-bold' : 'text-muted-foreground'}`}>
+                                    {[...title].length}/{TITLE_SOFT_MAX}
+                                    {[...title].length > TITLE_SOFT_MAX && (isZh ? ' · 标题短一点，分享到朋友圈才显示得全' : ' · Shorter titles show in full when shared to WeChat')}
+                                </p>
+                            )}
+                        </div>
                         <Suspense fallback={<div className="h-40 rounded-2xl bg-muted/10 animate-pulse" />}>
                             <RichTextEditor
                                 value={description}

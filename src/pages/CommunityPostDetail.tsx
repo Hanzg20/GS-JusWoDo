@@ -609,6 +609,19 @@ const CommunityPostDetail = () => {
                             html={currentPost.content}
                             className="text-base text-foreground/90 leading-relaxed font-medium"
                         />
+                        {/* Shown under every post, whoever wrote it; not stored in the post. */}
+                        <Link
+                            to="/community"
+                            className="mt-4 flex items-center justify-between gap-2 rounded-2xl bg-primary/5 px-4 py-3 text-sm text-foreground/70 hover:bg-primary/10 transition-colors"
+                            data-community-footer
+                        >
+                            <span>
+                                {language === 'zh'
+                                    ? <>本文来自<b className="text-primary">渥帮邻里圈</b>，想看社区更多新鲜事，点这里</>
+                                    : <>From the <b className="text-primary">JWD</b> neighbourhood board. More local news, tap here</>}
+                            </span>
+                            <ChevronRight className="w-4 h-4 shrink-0 text-primary" />
+                        </Link>
                     </div>
 
                     {/* Pricing Display (RED Style focused) */}
