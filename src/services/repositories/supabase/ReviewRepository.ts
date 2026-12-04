@@ -17,6 +17,7 @@ export class SupabaseReviewRepository implements IReviewRepository {
             content: row.content,
             media: row.media || [],
             isNeighborStory: row.is_neighbor_story,
+            isHidden: !!row.is_hidden,
             source: row.source,
             createdAt: row.created_at,
             updatedAt: row.updated_at,

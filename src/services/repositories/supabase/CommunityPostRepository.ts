@@ -290,6 +290,7 @@ export class SupabaseCommunityPostRepository {
             content: row.content,
             parentCommentId: row.parent_comment_id,
             likeCount: row.like_count || 0,
+            isHidden: !!row.is_hidden,
             author: row.author ? {
                 id: row.author.id,
                 name: row.author.name,

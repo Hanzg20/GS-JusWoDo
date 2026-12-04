@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { UserCircle2, ChevronRight, Store, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ export function ProfileHeader({ currentUser, isProvider }: ProfileHeaderProps) {
 
     const t = {
         viewSocialProfile: language === 'zh' ? '查看社交主页' : 'My Public Profile',
-        jwdCodeLabel: language === 'zh' ? '展示我的渥帮码' : 'My JWD Code'
+        jwdCodeLabel: language === 'zh' ? '展示我的渥帮号' : 'My JWD Number'
     };
 
     return (
@@ -44,11 +45,18 @@ export function ProfileHeader({ currentUser, isProvider }: ProfileHeaderProps) {
                 <div>
                     <h2 className="text-xl font-black tracking-tight">{currentUser.name}</h2>
                     <div className="flex items-center gap-2">
-                        <p className="text-xs text-muted-foreground font-medium font-mono opacity-70">ID: {currentUser.id.slice(0, 8)}</p>
                         {currentUser.jwdCode && (
-                            <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-bold">
-                                {currentUser.jwdCode}
-                            </span>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    navigator.clipboard?.writeText(currentUser.jwdCode!);
+                                    toast.success(language === 'zh' ? '渥帮号已复制' : 'JWD number copied');
+                                }}
+                                className="text-[11px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-bold tabular-nums"
+                                title={language === 'zh' ? '点一下复制' : 'Tap to copy'}
+                            >
+                                {language === 'zh' ? '渥帮号 ' : 'JWD No. '}{currentUser.jwdCode}
+                            </button>
                         )}
                     </div>
                 </div>

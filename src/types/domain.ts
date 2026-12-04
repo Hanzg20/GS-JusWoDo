@@ -160,7 +160,16 @@ export interface ProviderProfile extends BaseEntity {
 
   // Professional Directory Extensions
   credentials?: ProfessionalCredential[];
+
+  /** Who runs this page: the owner, JWD on the owner's behalf, or nobody yet. Admin-set only. */
+  claimStatus?: ClaimStatus;
+  /** 渥帮自营 (badge JWD_OFFICIAL), admin-set only. */
+  isOfficial?: boolean;
+  /** Blue check, computed in the DB (provider_trust_status). */
+  trustStatus?: { certified: boolean; missing: string[] };
 }
+
+export type ClaimStatus = 'OWNER' | 'JWD_MANAGED' | 'UNCLAIMED';
 
 export type ListingType = 'SERVICE' | 'RENTAL' | 'CONSULTATION' | 'GOODS' | 'TASK' | 'EVENT' | 'FREE_GIVEAWAY' | 'WANTED' | 'OTHER';
 
@@ -270,6 +279,8 @@ export interface ReviewReply extends BaseEntity {
 // Enhanced Reviews & Trust (Dianping/Yelp Inspired)
 export interface Review extends BaseEntity {
   listingId: string;
+  /** Hidden by an admin (reviews are never edited); only the reviewer and admins still see it. */
+  isHidden?: boolean;
   orderId?: string;
   buyerId: string; // Reviewer
   providerId: string;

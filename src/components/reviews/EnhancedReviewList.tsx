@@ -20,6 +20,7 @@ import { format } from 'date-fns';
 import { useAuthStore } from '@/stores/authStore';
 import { useConfigStore } from '@/stores/configStore';
 import { toast } from 'sonner';
+import { isSuperAdmin, adminSetReviewHidden } from '@/lib/adminActions';
 
 interface EnhancedReviewListProps {
     listingId: string;
@@ -40,6 +41,17 @@ export const EnhancedReviewList: React.FC<EnhancedReviewListProps> = ({ listingI
     const isZh = language === 'zh';
     const reviewRepo = repositoryFactory.getReviewRepository();
     const isOwner = !!currentUser && !!providerUserId && currentUser.id === providerUserId;
+    const isAdmin = isSuperAdmin(currentUser);
+    const toggleHidden = async (review: Review) => {
+        try {
+            await adminSetReviewHidden(review.id, !review.isHidden);
+            toast.success(review.isHidden ? '点评已恢复' : '点评已隐藏（可恢复，不计入评分）');
+            await loadReviews();
+        } catch (error) {
+            console.error(error);
+            toast.error('操作失败');
+        }
+    };
 
     // Anyone may open the form; it explains who can post (chatted on JWD, or the provider's QR code).
     const writeButton = isOwner ? null : (
@@ -151,6 +163,20 @@ export const EnhancedReviewList: React.FC<EnhancedReviewListProps> = ({ listingI
                                 </AvatarFallback>
                             </Avatar>
                             <div className="flex-1">
+                                {(review.isHidden || isAdmin) && (
+                                    <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                                        {review.isHidden && (
+                                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-800">
+                                                {isZh ? '已隐藏，不计入评分' : 'Hidden, not counted in the rating'}
+                                            </span>
+                                        )}
+                                        {isAdmin && (
+                                            <button type="button" onClick={() => toggleHidden(review)} className="text-amber-700 hover:underline" data-admin-review-toggle>
+                                                {review.isHidden ? '恢复（管理员）' : '隐藏（管理员）'}
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
                                 <div className="flex items-center justify-between mb-1">
                                     <h4 className="font-black text-sm text-foreground tracking-tight">{review.buyerName}</h4>
                                     <span className="text-[9px] font-black text-muted-foreground/50 uppercase tracking-widest leading-none">

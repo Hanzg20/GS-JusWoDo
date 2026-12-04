@@ -19,6 +19,7 @@ import { CouponManager } from '@/components/coupon';
 
 // Sub-components
 import { ProviderHero } from '@/components/provider-profile/ProviderHero';
+import { AdminProviderBar } from '@/components/admin/AdminBars';
 import { ProviderServicesTab } from '@/components/provider-profile/ProviderServicesTab';
 import { ProviderReviewsTab } from '@/components/provider-profile/ProviderReviewsTab';
 import { ProviderAboutTab } from '@/components/provider-profile/ProviderAboutTab';
@@ -204,6 +205,8 @@ export default function ProviderProfile() {
             <Header />
 
             <div className="container max-w-6xl py-8">
+                <AdminProviderBar key={provider.updatedAt} provider={provider} onChanged={loadProviderData} />
+
                 {/* Hero Section with Animation */}
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}

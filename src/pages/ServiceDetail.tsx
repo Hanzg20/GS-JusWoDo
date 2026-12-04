@@ -30,6 +30,7 @@ import { TaskDetailView } from "@/components/checkout/TaskDetailView";
 import { EventDetailView } from "@/components/events/EventDetailView";
 import { EnhancedReviewList } from "@/components/reviews/EnhancedReviewList";
 import { promptLogin } from "@/components/common/LoginRequired";
+import { AdminListingBar } from "@/components/admin/AdminBars";
 
 const ServiceDetail = () => {
   const { id } = useParams();
@@ -255,6 +256,14 @@ const ServiceDetail = () => {
             animate="visible"
             className="container max-w-4xl px-4 -mt-6 relative z-10"
           >
+            <AdminListingBar
+              listing={{ id: master.id, status: master.status, providerId: master.providerId }}
+              onChanged={async () => {
+                const fresh = await repositoryFactory.getListingRepository().getById(master.id);
+                if (fresh) setMaster(fresh);
+              }}
+            />
+
             <motion.div variants={itemVariants}>
               <ServiceProviderCard
                 provider={provider}

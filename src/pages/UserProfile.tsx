@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import {
     ArrowLeft, Settings, Grid3X3, Bookmark, UserPlus,
-    UserMinus, MessageCircle, Heart, Share2, Layout, Shield,
+    UserMinus, MessageCircle, Heart, Share2, Layout,
     MoreVertical, Flag, Ban, ShieldCheck
 } from "lucide-react";
 import { toast } from "sonner";
@@ -218,13 +218,9 @@ const UserProfile = () => {
                                 <AvatarImage src={profile.avatar} />
                                 <AvatarFallback className="text-2xl font-black">{profile.name?.charAt(0)}</AvatarFallback>
                             </Avatar>
-                            <div className="absolute -bottom-1 -right-1 w-7 h-7 bg-primary rounded-full flex items-center justify-center border-2 border-white shadow-lg text-white">
-                                <Shield className="w-4 h-4" />
-                            </div>
                         </div>
                         <div className="flex-1 space-y-1 pt-1">
                             <h1 className="text-2xl font-black">{profile.name}</h1>
-                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">ID: {profile.id.slice(0, 8)}</p>
                         </div>
                     </div>
 

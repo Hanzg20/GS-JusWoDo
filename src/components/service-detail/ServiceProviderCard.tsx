@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { getShownKind } from "@/lib/providerKind";
 import { getTranslation } from "@/stores/listingStore";
 import { useConfigStore } from "@/stores/configStore";
+import { VerifiedCheck, OfficialBadge, ClaimNote } from "@/components/common/TrustMarks";
 
 interface ServiceProviderCardProps {
     provider: any; // Using any for simplicity as it can be Provider or User
@@ -49,6 +50,8 @@ export function ServiceProviderCard({ provider, master, distance, isInArea, onCh
                             <h2 className="min-w-0 break-words text-xl font-black text-foreground tracking-tight group-hover:text-primary transition-colors">
                                 {provider.businessNameEn || provider.businessNameZh || provider.name || t.neighbor}
                             </h2>
+                            <VerifiedCheck provider={provider} zh={language === 'zh'} className="w-5 h-5" />
+                            <OfficialBadge provider={provider} zh={language === 'zh'} />
                             <Badge className="bg-primary/10 text-primary border-none text-[10px] font-black tracking-tighter uppercase px-2 py-0">
                                 {shownKind ? (language === 'zh' ? shownKind.zh : shownKind.en) : t.neighbor}
                             </Badge>
@@ -105,6 +108,8 @@ export function ServiceProviderCard({ provider, master, distance, isInArea, onCh
                     </div>
                 </div>
             </div>
+
+            <ClaimNote provider={provider} zh={language === 'zh'} className="-mt-3 mb-2" />
 
             {/* Trust Indicators */}
             {(provider?.insuranceSummaryEn || provider?.licenseInfo) && (

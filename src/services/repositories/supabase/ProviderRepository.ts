@@ -46,7 +46,10 @@ export class SupabaseProviderRepository implements IProviderRepository {
                 registry: c.registry || undefined,
                 checkedWhat: c.checked_what || undefined,
                 expiresAt: c.expires_at || undefined
-            })) : undefined
+            })) : undefined,
+            claimStatus: row.claim_status || 'OWNER',
+            isOfficial: !!row.is_official,
+            trustStatus: row.trust_status || undefined
         };
     }
 

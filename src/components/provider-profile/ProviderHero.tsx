@@ -10,6 +10,7 @@ import {
 import { ProviderProfile } from "@/types/domain";
 import { useConfigStore } from "@/stores/configStore";
 import { CredentialSummary } from "./VerifiedCredentials";
+import { VerifiedCheck, OfficialBadge, ClaimNote } from "@/components/common/TrustMarks";
 
 interface ProviderHeroProps {
     provider: ProviderProfile;
@@ -70,6 +71,8 @@ export function ProviderHero({
                 <div className="flex-1">
                     <div className="flex flex-wrap items-center gap-2 mb-2">
                         <h1 className="text-3xl font-black">{businessName}</h1>
+                        <VerifiedCheck provider={provider} zh={language === 'zh'} className="w-7 h-7" />
+                        <OfficialBadge provider={provider} zh={language === 'zh'} />
 
                         {/* Badges */}
                         {avgRating >= 4.8 && reviewCount >= 20 && (
@@ -84,6 +87,7 @@ export function ProviderHero({
                         {description || t.defaultBio}
                     </p>
 
+                    <ClaimNote provider={provider} zh={language === 'zh'} className="mb-3" />
                     <CredentialSummary provider={provider} zh={language === 'zh'} />
 
                     {/* Stats Row */}

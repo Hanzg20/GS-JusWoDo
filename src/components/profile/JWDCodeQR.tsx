@@ -14,6 +14,7 @@ export function JWDCodeQR({ jwdCode, userId, userName }: JWDCodeQRProps) {
     const { language } = useConfigStore();
     const [copied, setCopied] = useState(false);
 
+    // 渥帮号 is a 7-digit number since 2026-12-04 (was JWD-XXXX-XXXX).
     const handleCopy = () => {
         navigator.clipboard.writeText(jwdCode);
         setCopied(true);
@@ -27,7 +28,7 @@ export function JWDCodeQR({ jwdCode, userId, userName }: JWDCodeQRProps) {
         <div className="flex flex-col items-center gap-6 p-8 bg-white rounded-[32px] shadow-xl border border-primary/10">
             <div className="text-center">
                 <h3 className="text-lg font-black tracking-tight text-primary uppercase">
-                    {language === 'zh' ? '我的渥帮码' : 'My JWD Code'}
+                    {language === 'zh' ? '我的渥帮号' : 'My JWD Number'}
                 </h3>
                 <p className="text-xs text-muted-foreground mt-1">
                     {language === 'zh' ? '扫描此码添加我为邻居' : 'Scan to add as neighbor'}
@@ -58,7 +59,7 @@ export function JWDCodeQR({ jwdCode, userId, userName }: JWDCodeQRProps) {
                     className="flex items-center gap-2 px-4 py-2 bg-primary/5 hover:bg-primary/10 rounded-full transition-all cursor-pointer group"
                 >
                     <span className="text-sm font-mono font-bold tracking-widest text-primary">
-                        {jwdCode}
+                        {language === 'zh' ? '渥帮号 ' : 'JWD No. '}{jwdCode}
                     </span>
                     {copied ? (
                         <Check className="w-4 h-4 text-green-500" />
@@ -67,7 +68,7 @@ export function JWDCodeQR({ jwdCode, userId, userName }: JWDCodeQRProps) {
                     )}
                 </div>
                 <p className="text-[10px] text-muted-foreground italic">
-                    {language === 'zh' ? '点击复制我的专属 ID' : 'Click to copy your unique ID'}
+                    {language === 'zh' ? '点一下复制渥帮号' : 'Tap to copy your JWD number'}
                 </p>
             </div>
         </div>

@@ -18,7 +18,7 @@ export type CommunityPostType =
     | 'NOTICE'       // 📢 公告 - 社区通知、重要信息 (Notices)
     | 'LATEST';      // 最新 (Virtual type for UI filtering)
 
-export type CommunityPostStatus = 'ACTIVE' | 'RESOLVED' | 'ARCHIVED' | 'DELETED';
+export type CommunityPostStatus = 'ACTIVE' | 'RESOLVED' | 'ARCHIVED' | 'DELETED' | 'HIDDEN'; // HIDDEN: by an admin, reversible
 
 // ============================================
 // 真言(Fact)相关类型
@@ -219,6 +219,9 @@ export interface CommunityComment {
     parentCommentId?: string;
 
     likeCount: number;
+
+    /** Hidden by an admin; only the author and admins still see it. */
+    isHidden?: boolean;
 
     // Author info (joined)
     author?: {

@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
 import { useAuthStore } from "@/stores/authStore";
+import { useConfigStore } from "@/stores/configStore";
 import { repositoryFactory } from "@/services/repositories/factory";
 import { ProviderProfile } from "@/types/domain";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { getShownKind } from "@/lib/providerKind";
-import { CREDENTIAL_TYPES, credentialLabel } from "@/config/credentialTypes";
+import { CREDENTIAL_TYPES, credentialLabel, trustMissingLabel } from "@/config/credentialTypes";
 import { Loader2, ShieldAlert, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 
@@ -59,6 +60,7 @@ type Filter = 'all' | 'none' | 'recheck';
 const AdminCredentials = () => {
     const navigate = useNavigate();
     const { currentUser, isLoading: authLoading } = useAuthStore();
+    const { refCodes } = useConfigStore();
     const isAdmin = !!currentUser?.roles?.includes('SUPER_ADMIN');
 
     const [providers, setProviders] = useState<ProviderProfile[]>([]);
@@ -133,6 +135,8 @@ const AdminCredentials = () => {
         toast.success('已保存');
         setForm(emptyForm());
         loadRows().catch(e => toast.error(e.message));
+        // The blue check depends on these credentials.
+        repositoryFactory.getProviderRepository().getAll().then(setProviders).catch(console.error);
     };
 
     if (authLoading || !currentUser || !isAdmin) return null;
@@ -198,6 +202,11 @@ const AdminCredentials = () => {
                                     查看主页 <ExternalLink className="w-3 h-3" />
                                 </Link>
                             </div>
+                            <p className={cn("rounded-xl px-3 py-2 text-xs", active.trustStatus?.certified ? "bg-sky-50 text-sky-800" : "bg-muted/40 text-muted-foreground")} data-trust-status>
+                                {active.trustStatus?.certified
+                                    ? '蓝色对号：已达成'
+                                    : `蓝色对号还差：${(active.trustStatus?.missing || []).map(m => trustMissingLabel(m, true, code => refCodes.find(r => r.codeId === code)?.zhName)).join('；') || '—'}`}
+                            </p>
 
                             <div className="space-y-2">
                                 {activeRows.length === 0 && <p className="text-xs text-muted-foreground">还没有任何核对记录。</p>}

@@ -7,7 +7,8 @@ import { useConfigStore } from "@/stores/configStore";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, MapPin, Clock, Heart, MessageCircle, Share2, MoreVertical, Briefcase, Trash2, Edit2, Shield, Calendar, Bookmark, ChevronLeft, ChevronRight, Send, X, Ban, Home, CalendarX2, RotateCcw } from "lucide-react";
+import { ArrowLeft, MapPin, Clock, Heart, MessageCircle, Share2, MoreVertical, Briefcase, Trash2, Edit2, Shield, Calendar, Bookmark, ChevronLeft, ChevronRight, Send, X, Ban, Home, CalendarX2, RotateCcw, Pin, Eye, EyeOff } from "lucide-react";
+import { isSuperAdmin, adminSetPostStatus, adminSetPostPinned, adminSetCommentHidden } from "@/lib/adminActions";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -310,7 +311,56 @@ const CommunityPostDetail = () => {
     };
 
     const isOwner = currentUser?.id === currentPost.authorId;
-    const isAdmin = !!currentUser?.roles?.includes('SUPER_ADMIN');
+    const isAdmin = isSuperAdmin(currentUser);
+    const handleAdminToggleHidden = async () => {
+        const hide = currentPost.status !== 'HIDDEN';
+        try {
+            await adminSetPostStatus(currentPost.id, hide ? 'HIDDEN' : 'ACTIVE');
+            toast.success(hide ? '已隐藏，访客看不到了（可恢复）' : '已恢复显示');
+            fetchPostDetail(currentPost.id);
+        } catch (error) {
+            console.error(error);
+            toast.error('操作失败');
+        }
+    };
+    const handleAdminTogglePin = async () => {
+        try {
+            await adminSetPostPinned(currentPost.id, !currentPost.isPinned);
+            toast.success(currentPost.isPinned ? '已取消置顶' : '已置顶');
+            fetchPostDetail(currentPost.id);
+        } catch (error) {
+            console.error(error);
+            toast.error('操作失败');
+        }
+    };
+    const handleAdminToggleComment = async (comment: { id: string; isHidden?: boolean }) => {
+        try {
+            await adminSetCommentHidden(comment.id, !comment.isHidden);
+            toast.success(comment.isHidden ? '评论已恢复' : '评论已隐藏（可恢复）');
+            fetchPostDetail(currentPost.id);
+        } catch (error) {
+            console.error(error);
+            toast.error('操作失败');
+        }
+    };
+    const adminEditItem = (
+        <LitePost
+            postId={currentPost.id}
+            initialData={{
+                content: currentPost.content,
+                images: currentPost.images,
+                price: currentPost.priceHint,
+                postType: currentPost.postType,
+                nodeId: currentPost.nodeId,
+                expiresAt: currentPost.expiresAt
+            }}
+            trigger={
+                <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="gap-2 cursor-pointer rounded-xl py-2.5 font-bold text-sm">
+                    <Edit2 className="w-4 h-4" /> 编辑（管理员）
+                </DropdownMenuItem>
+            }
+        />
+    );
     const expired = isPostExpired(currentPost);
     const expiredMenuItem = (
         <DropdownMenuItem onClick={handleToggleExpired} className="gap-2 cursor-pointer rounded-xl py-2.5 font-bold text-sm" data-toggle-expired>
@@ -425,7 +475,20 @@ const CommunityPostDetail = () => {
                                     </>
                                 ) : (
                                     <>
+                                        {isAdmin && adminEditItem}
                                         {isAdmin && expiredMenuItem}
+                                        {isAdmin && (
+                                            <DropdownMenuItem onClick={handleAdminTogglePin} className="gap-2 cursor-pointer rounded-xl py-2.5 font-bold text-sm">
+                                                <Pin className="w-4 h-4" /> {currentPost.isPinned ? '取消置顶（管理员）' : '置顶（管理员）'}
+                                            </DropdownMenuItem>
+                                        )}
+                                        {isAdmin && (
+                                            <DropdownMenuItem onClick={handleAdminToggleHidden} className="gap-2 cursor-pointer rounded-xl py-2.5 font-bold text-sm text-amber-700 focus:text-amber-700">
+                                                {currentPost.status === 'HIDDEN'
+                                                    ? <><Eye className="w-4 h-4" /> 恢复显示（管理员）</>
+                                                    : <><EyeOff className="w-4 h-4" /> 隐藏（管理员）</>}
+                                            </DropdownMenuItem>
+                                        )}
                                         <ReportDialog
                                             targetType="COMMUNITY_POST"
                                             targetId={currentPost.id}
@@ -448,6 +511,11 @@ const CommunityPostDetail = () => {
 
             {/* Main Content Area */}
             <div className="pt-12 max-w-lg mx-auto">
+                {isAdmin && currentPost.status === 'HIDDEN' && (
+                    <div className="mx-4 mt-3 rounded-2xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900" data-admin-hidden>
+                        管理员：这条动态已隐藏，访客看不到。右上角菜单可以恢复显示。
+                    </div>
+                )}
                 {/* Immersive Media Carousel (RED Style - 4:5 optimized) */}
                 {(hasImages || hasVideo) && (
                     <div className="relative bg-muted/30 group" onDoubleClick={handleDoubleTapLike}>
@@ -659,6 +727,7 @@ const CommunityPostDetail = () => {
                                     <CommentItem
                                         key={comment.id}
                                         comment={comment}
+                                        onAdminToggleHidden={isAdmin ? handleAdminToggleComment : undefined}
                                         onLike={async (cid) => {
                                             if (!currentUser) {
                                                 promptLogin(navigate, language === 'zh', language === 'zh' ? '请先登录' : 'Please log in first');

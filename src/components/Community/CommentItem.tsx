@@ -21,6 +21,8 @@ interface CommentItemProps {
     comment: CommunityComment;
     onLike: (commentId: string) => Promise<void>;
     onReply: (parentCommentId: string, content: string) => Promise<void>;
+    /** Admins only: hide or restore this comment (and replies get the same button). */
+    onAdminToggleHidden?: (comment: CommunityComment) => Promise<void>;
     depth?: number;
     maxDepth?: number;
     className?: string;
@@ -30,6 +32,7 @@ export function CommentItem({
     comment,
     onLike,
     onReply,
+    onAdminToggleHidden,
     depth = 0,
     maxDepth = 2,
     className = '',
@@ -122,8 +125,14 @@ export function CommentItem({
                         </span>
                     </div>
 
+                    {comment.isHidden && (
+                        <span className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                            {language === 'zh' ? '已隐藏，只有作者和管理员能看到' : 'Hidden: only the author and admins see this'}
+                        </span>
+                    )}
+
                     {/* Comment Text */}
-                    <p className="text-sm text-foreground/90 mt-1 whitespace-pre-wrap break-words">
+                    <p className={`text-sm mt-1 whitespace-pre-wrap break-words ${comment.isHidden ? 'text-foreground/50' : 'text-foreground/90'}`}>
                         {comment.content}
                     </p>
 
@@ -151,6 +160,15 @@ export function CommentItem({
                             >
                                 <MessageCircle className="w-3.5 h-3.5" />
                                 {language === 'zh' ? '回复' : 'Reply'}
+                            </button>
+                        )}
+
+                        {onAdminToggleHidden && (
+                            <button
+                                onClick={() => onAdminToggleHidden(comment)}
+                                className="text-xs font-bold text-amber-700 hover:underline"
+                            >
+                                {comment.isHidden ? '恢复（管理员）' : '隐藏（管理员）'}
                             </button>
                         )}
 
@@ -231,6 +249,7 @@ export function CommentItem({
                                         comment={reply}
                                         onLike={onLike}
                                         onReply={onReply}
+                                        onAdminToggleHidden={onAdminToggleHidden}
                                         depth={depth + 1}
                                         maxDepth={maxDepth}
                                         className="pl-3"

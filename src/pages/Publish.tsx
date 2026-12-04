@@ -22,6 +22,7 @@ import { setPostLoginRedirect } from "@/utils/postLoginRedirect";
 import { promptLogin } from "@/components/common/LoginRequired";
 import { htmlToPlainText } from "@/lib/htmlText";
 import { ListingItem, ListingMaster } from "@/types/domain";
+import { isSuperAdmin } from "@/lib/adminActions";
 import { ItemDraft, buildItemUpdates, buildMasterUpdate, toFormData, toMetadata, toNodeId } from "@/lib/listingEdit";
 
 // Every config's 'location' field type (LocationPicker) stores an object
@@ -442,7 +443,8 @@ const Publish = () => {
                     .catch(err => console.warn('translate-listing invoke failed:', err));
             }
 
-            navigate('/my-listings');
+            // Admins editing someone else's listing go back to that listing.
+            navigate(editId && isSuperAdmin(currentUser) ? `/service/${editId}` : '/my-listings');
         } catch (error: any) {
             console.error("Submission error:", error);
             toast.error(error.message || t.publishFailed);
