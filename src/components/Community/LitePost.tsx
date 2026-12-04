@@ -76,7 +76,7 @@ const FACT_TYPE_OPTIONS: { id: FactType; labelZh: string; labelEn: string; icon:
 
 
 /** Soft limit only: longer titles still save, but get cut in WeChat Moments cards. */
-const TITLE_SOFT_MAX = 22;
+const TITLE_SOFT_MAX = 24;
 export function LitePost({ onSuccess, trigger, postId, initialData }: LitePostProps) {
     const isEditMode = !!postId;
     const [open, setOpen] = useState(false);
