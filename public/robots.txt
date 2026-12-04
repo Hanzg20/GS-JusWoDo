@@ -1,16 +1,35 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
+# JWD robots.txt — search engines and AI search/answer engines are welcome on
+# public pages. Signed-in areas are noindex'd by the edge worker as well.
 
 User-agent: *
 Allow: /
+Disallow: /admin/
+Disallow: /chat
+Disallow: /messages
+Disallow: /profile
+Disallow: /settings
+Disallow: /orders
+Disallow: /wallet
+Disallow: /checkout
+Disallow: /cart
 
-Sitemap: https://www.justwedo.com/sitemap.xml
+# AI search and answer engines (cite and link pages in their answers)
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Perplexity-User
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+Sitemap: https://justwedo.com/sitemap.xml

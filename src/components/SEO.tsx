@@ -32,8 +32,10 @@ const SEO = ({
     const defaultDescription = language === 'zh'
         ? '首都地区的邻里口碑圈：找服务看邻居点评和渥帮人工核实的资质，也能问邻居、淘二手。不卖排名。'
         : "Ottawa–Gatineau's neighbour-trusted guide: find services with neighbour reviews and licences checked by JWD, ask neighbours, or buy second-hand. Rankings are never for sale.";
-    const defaultImage = 'https://www.justwedo.com/pwa-icons/icon-512x512.png';
-    const siteUrl = 'https://www.justwedo.com';
+    // One host: the bare domain (registered with WeChat). The edge worker
+    // (worker/index.ts) 301s www here and writes the same canonical into the HTML.
+    const defaultImage = 'https://justwedo.com/pwa-icons/icon-512x512.png';
+    const siteUrl = 'https://justwedo.com';
 
     const defaultKeywords = [
         'Ottawa local services', 'Kanata handyman', 'Kanata Lakes cleaning',
@@ -47,37 +49,20 @@ const SEO = ({
     const fullTitle = title ? `${title} | ${siteName}` : defaultTitle;
     const fullDescription = description || defaultDescription;
     const fullImage = image || defaultImage;
-    const fullUrl = `${siteUrl}${location.pathname}`;
+    const fullUrl = `${siteUrl}${location.pathname.replace(/\/+$/, "") || "/"}`;
 
-    // Schema.org LocalBusiness / Community Organization
+    // Site-wide entity only. Page-specific JSON-LD (Service, LocalBusiness for
+    // each provider, DiscussionForumPosting, breadcrumbs) is written into the
+    // HTML by the edge worker (worker/index.ts), so it isn't repeated here.
+    // JWD itself is an Organization, not a LocalBusiness: it has no shop.
     const jsonLdSchema = {
         "@context": "https://schema.org",
-        "@type": "LocalBusiness",
+        "@type": "Organization",
+        "@id": `${siteUrl}/#org`,
         "name": "渥帮 JWD (JustWeDo)",
         "url": siteUrl,
         "logo": `${siteUrl}/logo.png`,
-        "image": fullImage,
-        "description": fullDescription,
-        "address": {
-            "@type": "PostalAddress",
-            "addressLocality": "Ottawa",
-            "addressRegion": "ON",
-            "addressCountry": "CA"
-        },
-        "areaServed": [
-            { "@type": "AdministrativeArea", "name": "Ottawa" },
-            { "@type": "AdministrativeArea", "name": "Kanata" },
-            { "@type": "AdministrativeArea", "name": "Kanata Lakes" },
-            { "@type": "AdministrativeArea", "name": "Stittsville" },
-            { "@type": "AdministrativeArea", "name": "Barrhaven" },
-            { "@type": "AdministrativeArea", "name": "Nepean" },
-            // Forward-looking per the 2026-09-15 Ottawa–Gatineau brand
-            // decision — real node coverage is still 1/37 as of this
-            // writing, so this is aspirational positioning, not a claim
-            // that Gatineau service coverage is already built out.
-            { "@type": "AdministrativeArea", "name": "Gatineau" }
-        ],
-        "knowsLanguage": ["zh-CN", "en-CA"]
+        "areaServed": { "@type": "City", "name": "Ottawa" },
     };
 
     return (
