@@ -26,7 +26,10 @@ const Footer = () => {
 
     slogan: language === 'zh' ? '连接邻里 · 发现专业。生活有事渥帮来帮，邻里有问大家来答。' : 'Connect · Help · Grow. Good neighbours, close to home.',
     brandName: language === 'zh' ? '渥帮 JWD' : 'JustWeDo',
-    copyright: language === 'zh' ? '© 2026 金宏天科技. 版权所有' : '© 2026 GoldSky Tech. All rights reserved.',
+    // The parent company, linked to its own site (goldsky.ca).
+    copyrightPrefix: '© 2026 ',
+    parentCompany: language === 'zh' ? '金宏天科技 GoldSky Technologies' : 'GoldSky Technologies Inc.',
+    copyrightSuffix: language === 'zh' ? ' 版权所有' : '. All rights reserved.',
   };
 
   return (
@@ -91,7 +94,11 @@ const Footer = () => {
         <div className="py-8 border-t border-slate-50 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex flex-col md:flex-row items-center gap-2 md:gap-4">
             <p className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest text-center md:text-left">
-              {t.copyright}
+              {t.copyrightPrefix}
+              <a href="https://goldsky.ca" target="_blank" rel="noopener" className="hover:text-primary transition-colors">
+                {t.parentCompany}
+              </a>
+              {t.copyrightSuffix}
             </p>
           </div>
 

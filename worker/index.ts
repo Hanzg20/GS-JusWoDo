@@ -55,6 +55,7 @@ const ORG = {
     logo: `${SITE}/logo.png`,
     description: "Ottawa–Gatineau's neighbour-trusted guide: neighbour reviews, licences checked by JWD, rankings never for sale.",
     areaServed: { '@type': 'City', name: 'Ottawa' },
+    parentOrganization: { '@type': 'Organization', name: 'GoldSky Technologies', url: 'https://goldsky.ca' },
 };
 const WEBSITE = { '@type': 'WebSite', '@id': `${SITE}/#website`, name: '渥帮 JWD', url: SITE, publisher: { '@id': `${SITE}/#org` }, inLanguage: ['zh-CN', 'en-CA'] };
 
@@ -359,7 +360,7 @@ async function categoryPage(c: Ctx, code: string): Promise<PageMeta> {
         title: t(`${ref.zh_name || name} · 渥太华 ${ref.en_name || name} | 渥帮 JWD`, `${ref.en_name || name} in Ottawa | JustWeDo (JWD)`),
         description: clip(t(
             `渥太华${name}服务${sub ? `：${sub}` : ''}。共 ${providers} 家商家，看邻居点评和渥帮核实的资质，直接联系。不卖排名。`,
-            `${name} in Ottawa${sub ? `: ${sub}` : ''}. ${providers} local businesses with neighbour reviews and licences checked by JWD. Rankings are never for sale.`,
+            `${name} in Ottawa${sub ? `: ${sub}` : ''}. ${providers} local ${providers === 1 ? 'business' : 'businesses'} with neighbour reviews and licences checked by JWD. Rankings are never for sale.`,
         ), 155),
         jsonLd: [breadcrumb(c, [[SITE_NAME(c), '/'], [t('找服务', 'Services'), '/category/service'], [name, `/category/${code}`]])],
         body: `<h1>${esc(name)}</h1>${factList(facts)}${sub ? `<p>${esc(sub)}</p>` : ''}${linkList(c, t('服务列表', 'Services'), rows.map(r => [`/service/${r.id}`, pick(r.title_zh, r.title_en)]))}`,
