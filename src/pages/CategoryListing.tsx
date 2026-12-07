@@ -21,6 +21,7 @@ import { PROVIDER_KIND_ICONS, PROVIDER_KIND_TONES } from "@/lib/providerKindIcon
 import { SERVICE_LANGUAGES } from "@/config/serviceLanguages";
 import { ListingMaster, ProviderKind } from "@/types/domain";
 import { MASCOT_BY_TYPE } from "@/config/mascots";
+import { supabase } from "@/lib/supabase";
 
 type SortBy = 'newest' | 'rating' | 'reviews' | 'distance';
 
@@ -285,6 +286,25 @@ const CategoryListing = () => {
             limit: MAX_RESULTS
         });
     }, [type, query, isSmartSearch, selectedCategoryId, sortBy, activeNodeId]);
+
+    // A keyword search that found nothing is logged (keyword only, no user)
+    // so staff can see what neighbours look for that JWD doesn't have yet:
+    // /admin/search-misses. Waits a moment so the empty state between a new
+    // search starting and its results arriving is never counted. Only the
+    // search itself counts, not the extra filter chips.
+    const loggedMiss = useRef<string | null>(null);
+    useEffect(() => {
+        const q = query?.trim();
+        if (!q || isLoading || categoryListings.length > 0) return;
+        const key = `${type || ''}|${q}|${selectedCategoryId || ''}`;
+        if (loggedMiss.current === key) return;
+        const timer = setTimeout(() => {
+            loggedMiss.current = key;
+            supabase.rpc('log_search_miss', { p_query: q, p_page: type || 'search', p_lang: language })
+                .then(({ error }) => { if (error) console.warn('log_search_miss failed:', error.message); });
+        }, 1500);
+        return () => clearTimeout(timer);
+    }, [query, isLoading, categoryListings.length, type, selectedCategoryId, language]);
 
     // Back to the first page for a new set of results.
     useEffect(() => {
