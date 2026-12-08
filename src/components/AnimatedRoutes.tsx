@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import { PageTransition } from "./PageTransition";
 import { Loading } from "./Loading";
+import { AdminGate } from "./admin/AdminGate";
 import { PAYMENTS_ENABLED } from "@/config/launchFlags";
 
 // Critical Path (Static Import)
@@ -74,12 +75,12 @@ export const AnimatedRoutes = () => {
                     <Route path="/forgot-password" element={<PageTransition><ForgotPassword /></PageTransition>} />
                     <Route path="/reset-password" element={<PageTransition><ResetPassword /></PageTransition>} />
                     <Route path="/chat" element={<PageTransition><Chat /></PageTransition>} />
-                    <Route path="/admin/messages" element={<PageTransition><AdminMessages /></PageTransition>} />
-                    <Route path="/admin/knowledge-base" element={<PageTransition><AdminKnowledgeBase /></PageTransition>} />
-                    <Route path="/admin/credentials" element={<PageTransition><AdminCredentials /></PageTransition>} />
-                    <Route path="/admin/review-qr" element={<PageTransition><AdminReviewQr /></PageTransition>} />
-                    <Route path="/admin/search-misses" element={<PageTransition><AdminSearchMisses /></PageTransition>} />
-                    <Route path="/admin/agent-keys" element={<PageTransition><AdminAgentKeys /></PageTransition>} />
+                    <Route path="/admin/messages" element={<PageTransition><AdminGate><AdminMessages /></AdminGate></PageTransition>} />
+                    <Route path="/admin/knowledge-base" element={<PageTransition><AdminGate><AdminKnowledgeBase /></AdminGate></PageTransition>} />
+                    <Route path="/admin/credentials" element={<PageTransition><AdminGate><AdminCredentials /></AdminGate></PageTransition>} />
+                    <Route path="/admin/review-qr" element={<PageTransition><AdminGate><AdminReviewQr /></AdminGate></PageTransition>} />
+                    <Route path="/admin/search-misses" element={<PageTransition><AdminGate><AdminSearchMisses /></AdminGate></PageTransition>} />
+                    <Route path="/admin/agent-keys" element={<PageTransition><AdminGate><AdminAgentKeys /></AdminGate></PageTransition>} />
                     {/* Merchants are regular listings now; keeps already-shared links working. */}
                     <Route path="/directory" element={<Navigate to="/category/service" replace />} />
                     <Route path="/messages" element={<PageTransition><Chat /></PageTransition>} />
