@@ -17,6 +17,7 @@ import { ShareSheet } from "@/components/common/ShareSheet";
 import { RichTextContent } from "./RichTextContent";
 import { promptLogin } from "@/components/common/LoginRequired";
 import { thumbUrl } from "@/lib/imageUrl";
+import { CoverHeadline } from "./CoverHeadline";
 
 interface CommunityCardV2Props {
   post: CommunityPost;
@@ -147,7 +148,10 @@ export const CommunityCardV2 = ({ post, onDoubleTap }: CommunityCardV2Props) => 
         {expired && <ExpiredStamp isZh={language === 'zh'} className="absolute top-3 right-3 z-30" />}
         <div className={`relative w-full overflow-hidden bg-muted ${expired ? 'grayscale-[0.6] opacity-75' : ''}`} onDoubleClick={handleDoubleTap}>
           {post.images.length > 0 ? (
-            <ImageCarousel images={post.images} onImageClick={handleImageClick} showArrows={false} />
+            <ImageCarousel
+              images={post.images} onImageClick={handleImageClick} showArrows={false}
+              firstSlideOverlay={post.isAgentPost ? <CoverHeadline post={post} /> : undefined}
+            />
           ) : (
             <MediaEmbed content={post.mediaUrl || ""} isCover={true} />
           )}

@@ -161,6 +161,8 @@ export interface CommunityPost {
     content: string;
     images: string[];
     mediaUrl?: string; // Dedicated field for YouTube/Spotify/Bilibili/XHS links
+    /** Published by an outside AI tool through the agent API (community_posts.agent_client_id). */
+    isAgentPost?: boolean;
 
     // ========== 真言(Fact)相关字段 ==========
     isFact: boolean;         // 是否为真言帖

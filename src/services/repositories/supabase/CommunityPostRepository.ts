@@ -30,6 +30,7 @@ export class SupabaseCommunityPostRepository {
             content: row.content,
             images: row.images || [],
             mediaUrl: row.media_url,
+            isAgentPost: !!row.agent_client_id,
 
             // 真言相关字段
             isFact: row.is_fact || false,

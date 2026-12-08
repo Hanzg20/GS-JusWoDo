@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -17,9 +17,11 @@ interface ImageCarouselProps {
   images: string[];
   onImageClick?: (index: number) => void;
   showArrows?: boolean;
+  /** Drawn over the first photo only, e.g. a cover headline. */
+  firstSlideOverlay?: ReactNode;
 }
 
-export const ImageCarousel = ({ images, onImageClick, showArrows = true }: ImageCarouselProps) => {
+export const ImageCarousel = ({ images, onImageClick, showArrows = true, firstSlideOverlay }: ImageCarouselProps) => {
   const [emblaRef, emblaApi] = useEmblaCarousel({
     loop: true,
     skipSnaps: false,
@@ -91,6 +93,7 @@ export const ImageCarousel = ({ images, onImageClick, showArrows = true }: Image
             }`}
           style={{ maxHeight: '400px' }}
         />
+        {firstSlideOverlay}
       </div>
     );
   }
@@ -122,6 +125,7 @@ export const ImageCarousel = ({ images, onImageClick, showArrows = true }: Image
                 className={`w-full h-full object-cover cursor-pointer transition-opacity duration-300 ${isImageLoaded[index] ? 'opacity-100' : 'opacity-0'
                   }`}
               />
+              {index === 0 && firstSlideOverlay}
             </div>
           ))}
         </div>
