@@ -67,6 +67,24 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="找靠谱的人，来渥帮 | 连接邻里 · 发现专业" />
   <meta name="twitter:image" content="/pwa-icons/icon-512x512.png" />
+  <!-- Google Analytics 4 (2026-12-07). Website only: not on localhost or
+       inside the WeChat Mini Program. Page changes in this single-page app
+       are counted by GA4's enhanced measurement (browser history events). -->
+  <script>
+    (function () {
+      var host = location.hostname;
+      if (host !== 'justwedo.com' && host !== 'www.justwedo.com') return;
+      if (/miniProgram/i.test(navigator.userAgent) || window.__wxjs_environment === 'miniprogram') return;
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { dataLayer.push(arguments); };
+      gtag('js', new Date());
+      gtag('config', 'G-6BH05XZC1M');
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-6BH05XZC1M';
+      document.head.appendChild(s);
+    })();
+  </script>
 </head>
 
 <body>
