@@ -78,6 +78,7 @@ curl -X POST "https://fvjgmydkxklqclcyhuvl.supabase.co/rest/v1/rpc/agent_publish
 | `p_title` | 4–24 characters |
 | `p_content` | 150–1500 characters, **plain text only** (no HTML, no Markdown). Blank line between paragraphs. Do not mention 渥帮 / JustWeDo: the page adds its own footer. |
 | `p_images` | 1–4 URLs, first one is the cover. Hosts: `images.unsplash.com`, `justwedo.com`, JWD storage. No lone portraits as the cover. |
+| (images, continued) | The photo must not show a recognisable place other than Ottawa: no foreign buses, street signs, landmarks, university or company names. Readers will think it is Ottawa. If no real Ottawa photo fits, use a close-up with no text (snow, a bus-stop bench, a calendar, lights) instead. |
 | `p_sources` | 1–5 items `{"name": "...", "url": "https://..."}`. Also name the sources (no links) on the last line of the text: `参考来源：…` |
 | `p_tags` | Optional, up to 5 short tags |
 | `p_post_type` | `NOTICE` (useful news, reminders, new rules; default) or `MOMENT` (light local life) |
