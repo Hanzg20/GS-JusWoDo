@@ -38,10 +38,12 @@ import {
 import { promptLogin } from "@/components/common/LoginRequired";
 import { isWeChatMiniProgramWebview } from "@/lib/wechatShare";
 import { thumbUrl } from "@/lib/imageUrl";
+import { trackPage } from "@/lib/pageStats";
 import { htmlToPlainText, plainTextExcerpt } from "@/lib/htmlText";
 
 const CommunityPostDetail = () => {
     const { id } = useParams<{ id: string }>();
+    useEffect(() => { trackPage('post', id); }, [id]);
     const navigate = useNavigate();
     const {
         currentPost,

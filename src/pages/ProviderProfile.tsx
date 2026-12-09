@@ -24,6 +24,7 @@ import { ProviderServicesTab } from '@/components/provider-profile/ProviderServi
 import { ProviderReviewsTab } from '@/components/provider-profile/ProviderReviewsTab';
 import { ProviderAboutTab } from '@/components/provider-profile/ProviderAboutTab';
 import { promptLogin } from "@/components/common/LoginRequired";
+import { trackPage } from '@/lib/pageStats';
 
 export default function ProviderProfile() {
     const { providerId } = useParams<{ providerId: string }>();
@@ -32,6 +33,7 @@ export default function ProviderProfile() {
     const { currentUser } = useAuthStore();
 
     const [provider, setProvider] = useState<ProviderProfileType | null>(null);
+    useEffect(() => { trackPage('provider', providerId); }, [providerId]);
     const [providerAvatar, setProviderAvatar] = useState<string | undefined>(undefined);
     const [listings, setListings] = useState<ListingMaster[]>([]);
     const [reviews, setReviews] = useState<Review[]>([]);
@@ -142,6 +144,7 @@ export default function ProviderProfile() {
     // memory), so a naive fix passing providerId straight through would
     // still have failed. Mirrors ServiceDetail.tsx's working handleChat.
     const handleContactProvider = async () => {
+        trackPage('provider', providerId, 'chat');
         // Logged out: offer login instead of bouncing there — WeChat review
         // rejects forced-login jumps, and the visitor keeps their place here.
         if (!currentUser) {

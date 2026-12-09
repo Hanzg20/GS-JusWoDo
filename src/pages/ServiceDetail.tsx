@@ -32,6 +32,7 @@ import { EnhancedReviewList } from "@/components/reviews/EnhancedReviewList";
 import { promptLogin } from "@/components/common/LoginRequired";
 import { AdminListingBar } from "@/components/admin/AdminBars";
 import { shareImageUrl } from "@/lib/imageUrl";
+import { trackPage } from "@/lib/pageStats";
 
 const ServiceDetail = () => {
   const { id } = useParams();
@@ -50,6 +51,10 @@ const ServiceDetail = () => {
   const [isInstantPayOpen, setIsInstantPayOpen] = useState(false);
   const [isQuoteOpen, setIsQuoteOpen] = useState(false);
   const [isLiked, setIsLiked] = useState(false);
+
+  // Operations stats (/admin/stats): opens, and every way into the quote/booking form.
+  useEffect(() => { trackPage('listing', id); }, [id]);
+  useEffect(() => { if (isQuoteOpen) trackPage('listing', id, 'quote'); }, [isQuoteOpen, id]);
 
   // Rental/Consultation States
   const [dateRange, setDateRange] = useState<{ from: Date; to?: Date } | undefined>(undefined);
@@ -134,6 +139,7 @@ const ServiceDetail = () => {
   // swallowed by its own try/catch, so quote-flow conversations were
   // failing to create too).
   const handleChat = async () => {
+    trackPage('listing', id, 'chat');
     // Logged out: offer login instead of bouncing there — WeChat review
     // rejects forced-login jumps, and the visitor keeps their place here.
     if (!currentUser) {
